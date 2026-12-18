@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Отзывы — Абсолем ПроРост</title>
+    <meta name="description" content="Отзывы клиентов о профориентации и карьерном консультировании. Оставить отзыв можно на сайте — публикация после согласования.">
+    <meta name="theme-color" content="#F28C28">
+    <link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/variables.css">
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/background.css">
+    <link rel="stylesheet" href="css/layout.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/logo.css">
+    <link rel="stylesheet" href="css/animations.css">
+    <link rel="stylesheet" href="css/admin.css?v=2">
+    <link rel="stylesheet" href="css/themes.css">
+    <link rel="stylesheet" href="css/theme-switch.css">
+    <link rel="stylesheet" href="css/cookie.css">
+    <link rel="stylesheet" href="css/toast.css">
+    <link rel="stylesheet" href="css/search.css">
+    <link rel="stylesheet" href="css/chatbot.css?v=2">
+    <link rel="stylesheet" href="css/mobile-bar.css">
+    <link rel="stylesheet" href="css/responsive.css">
+    <link rel="stylesheet" href="css/redesign.css?v=3">
+    <link rel="stylesheet" href="css/floating-controls.css?v=3">
+    <link rel="stylesheet" href="css/mobile-wow.css?v=2">
+</head>
+<body class="page-reviews">
+    <a class="skip-link" href="#main">Перейти к содержанию</a>
+    <div class="site-bg" aria-hidden="true">
+        <div class="site-bg__orb site-bg__orb--1"></div>
+        <div class="site-bg__orb site-bg__orb--2"></div>
+        <div class="site-bg__orb site-bg__orb--3"></div>
+        <div class="site-bg__orb site-bg__orb--4"></div>
+        <div class="site-bg__orb site-bg__orb--5"></div>
+        <div class="site-bg__grid"></div>
+        <div class="site-bg__dust">
+            <span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <div class="site-bg__vignette"></div>
+    </div>
+
+    <header class="header" id="header">
+        <div class="container header__inner">
+            <a href="index.html" class="logo" aria-label="Абсолем ПроРост — на главную">
+                <span class="logo__mark" aria-hidden="true">
+                    <svg viewBox="0 0 40 40">
+                        <defs>
+                            <linearGradient id="logoGradA" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#F28C28"/>
+                                <stop offset="100%" stop-color="#D9781A"/>
+                            </linearGradient>
+                            <linearGradient id="logoGradB" x1="100%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#8B6DB8"/>
+                                <stop offset="100%" stop-color="#2B5CB8"/>
+                            </linearGradient>
+                            <radialGradient id="logoGradCore" cx="50%" cy="50%" r="50%">
+                                <stop offset="0%" stop-color="#F28C28"/>
+                                <stop offset="100%" stop-color="#D9781A"/>
+                            </radialGradient>
+                        </defs>
+                        <path class="logo__arc logo__arc--outer" d="M 20 4 A 16 16 0 1 1 19.99 4" />
+                        <path class="logo__arc logo__arc--mid" d="M 20 9 A 11 11 0 1 0 20.01 9" />
+                        <path class="logo__arc logo__arc--inner" d="M 20 15 A 5 5 0 1 1 19.99 15" />
+                        <path class="logo__shine" d="M 20 4 A 16 16 0 0 1 36 20" />
+                        <circle class="logo__core" cx="20" cy="20" r="2.4"/>
+                    </svg>
+                </span>
+                <span class="logo__orbit" aria-hidden="true">
+                    <span class="logo__orbit-dot logo__orbit-dot--1"></span>
+                    <span class="logo__orbit-dot logo__orbit-dot--2"></span>
+                    <span class="logo__orbit-dot logo__orbit-dot--3"></span>
+                </span>
+                <span class="logo__text">Абсолем<span>&nbsp;ПроРост</span>
+                    <span class="logo__underline"></span>
+                </span>
+            </a>
+            <nav class="nav" id="nav">
+                <a href="about.html" class="nav__link">О себе</a>
+                <a href="index.html#directions" class="nav__link">Направления</a>
+                <a href="index.html#services" class="nav__link">Услуги</a>
+                <a href="journal.html" class="nav__link">Журнал</a>
+                <a href="reviews.html" class="nav__link is-active">Отзывы</a>
+                <a href="documents.html" class="nav__link">Документы</a>
+                <a href="index.html#contact" class="nav__link nav__link--cta">Записаться</a>
+            </nav>
+            <button class="search-trigger" id="searchTrigger" aria-label="Поиск по сайту" title="Поиск (Ctrl+K)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+                <span>Поиск</span>
+                <kbd>⌘K</kbd>
+            </button>
+            <button class="burger" id="burger" aria-label="Меню" aria-expanded="false" aria-controls="nav"><span></span><span></span><span></span></button>
+        </div>
+    </header>
+
+    <main id="main">
+        <section class="page-hero">
+            <div class="container page-hero__inner">
+                <p class="section__eyebrow">Отзывы</p>
+                <h1 class="page-hero__title"></h1>
+                <p class="page-hero__text"></p>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="container">
+                <div class="reviews__grid"></div>
+            </div>
+        </section>
+
+        <section class="section contact section--alt" id="contact">
+            <div class="container contact__inner">
+                <div class="contact__info reveal">
+                    <p class="section__eyebrow">Оставить отзыв</p>
+                    <h2 class="section__title">Поделитесь впечатлением</h2>
+                    <p class="contact__text">Расскажите, что изменилось после наших встреч. Отзыв появится на сайте после модерации и согласования с вами.</p>
+                    <div class="contact__links"></div>
+                    <p class="contact__note">Если удобнее написать в мессенджер — используйте контакты выше, я перенесу отзыв на сайт сама.</p>
+                </div>
+                <form class="form reveal reveal--delay-1" id="reviewForm">
+                    <label class="form__label">Ваше имя<input type="text" name="name" class="form__input" required placeholder="Как вас подписать"></label>
+                    <label class="form__label">Кто вы?<input type="text" name="role" class="form__input" placeholder="Например: мама подростка, 10 класс"></label>
+                    <label class="form__label">Оценка<select name="rating" class="form__input">
+                        <option value="5">5 — отлично</option>
+                        <option value="4">4 — хорошо</option>
+                        <option value="3">3 — нормально</option>
+                    </select></label>
+                    <label class="form__label">Текст отзыва<textarea name="message" class="form__input form__input--textarea" rows="4" required placeholder="Пара слов о том, как всё прошло"></textarea></label>
+                    <button type="submit" class="btn btn--primary btn--full">Отправить отзыв <span class="btn__arrow">→</span></button>
+                    <p class="form__note">Отзыв публикуется только после модерации и согласия автора.</p>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer__cta">
+                <div>
+                    <p class="footer__cta-eyebrow">Готовы сделать первый шаг?</p>
+                    <h2 class="footer__cta-title">Обсудим ваш запрос — без давления и шаблонных тестов</h2>
+                </div>
+                <a href="index.html#contact" class="btn btn--accent">Записаться на консультацию <span class="btn__arrow">→</span></a>
+            </div>
+            <div class="footer__inner">
+                <div class="footer__col">
+                    <a href="index.html" class="footer__logo"><span class="logo__mark"></span> Абсолем<span>&nbsp;ПроРост</span></a>
+                    <p>Карьерное консультирование и профориентация подростков и взрослых. Повышается учебная мотивация.</p>
+                </div>
+                <div class="footer__col">
+                    <h4>Навигация</h4>
+                    <a href="about.html">О себе</a>
+                    <a href="journal.html">Журнал</a>
+                    <a href="reviews.html">Отзывы</a>
+                    <a href="documents.html">Документы</a>
+                </div>
+                <div class="footer__col">
+                    <h4>Контакты</h4>
+                    <a href="#" class="footer-contact-tg">Telegram</a>
+                    <a href="#" class="footer-contact-wa">WhatsApp</a>
+                    <a href="mailto:hello@example.com" class="footer-contact-email">hello@example.com</a>
+                </div>
+            </div>
+            <div class="footer__bottom">
+                <p>© 2026 Абсолем ПроРост. Все права защищены.</p>
+                <a href="documents.html">Политика конфиденциальности</a>
+            </div>
+        </div>
+    </footer>
+
+    <script defer src="js/data.js?v=3"></script>
+    <script defer src="js/store.js?v=3"></script>
+    <script defer src="js/main.js"></script>
+    <script defer src="js/form.js?v=4"></script>
+    <script defer src="js/reveal.js"></script>
+    <script defer src="js/scroll-restore.js"></script>
+    <script defer src="js/render.js?v=7"></script>
+    <script defer src="js/spotlight.js"></script>
+    <script defer src="js/admin.js?v=6"></script>
+    <script defer src="js/toast.js"></script>
+    <script defer src="js/search.js"></script>
+    <script defer src="js/chatbot.js?v=6"></script>
+    <script defer src="js/theme.js"></script>
+    <script defer src="js/cookie.js"></script>
+    <script defer src="js/analytics.js"></script>
+    <script defer src="js/bg-parallax.js"></script>
+    <script defer src="js/pdf-viewer.js"></script>
+    <script defer src="js/focus-trap.js"></script>
+    <script defer src="js/mobile-bar.js?v=3"></script>
+    <script defer src="js/mobile-gestures.js"></script>
+    <script defer src="js/mobile-wow.js?v=2"></script>
+</body>
+</html>

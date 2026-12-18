@@ -1,0 +1,220 @@
+/* =========================================
+   ТЁМНАЯ ТЕМА
+   ========================================= */
+[data-theme="dark"] {
+    color-scheme: dark;
+}
+
+/* БАЗА */
+[data-theme="dark"] body {
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+/* HEADER */
+[data-theme="dark"] .header {
+    background: rgba(15, 19, 38, 0.85);
+    border-bottom-color: transparent;
+}
+[data-theme="dark"] .header.is-scrolled {
+    background: rgba(15, 19, 38, 0.96);
+    border-bottom-color: var(--color-border);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+}
+[data-theme="dark"] .nav__link { color: var(--color-muted); }
+[data-theme="dark"] .nav__link:hover,
+[data-theme="dark"] .nav__link.is-active { color: var(--color-text); }
+[data-theme="dark"] .nav__link--cta {
+    background: var(--color-accent);
+    color: #1E2A5A;
+}
+[data-theme="dark"] .nav__link--cta:hover {
+    background: var(--color-accent-hover);
+    color: #1E2A5A;
+}
+[data-theme="dark"] .burger span { background: var(--color-text); }
+
+/* HERO */
+[data-theme="dark"] .hero__title { color: var(--color-text); }
+[data-theme="dark"] .hero__text { color: var(--color-muted); }
+[data-theme="dark"] .hero__eyebrow { color: var(--color-secondary); }
+[data-theme="dark"] .hero__badges span { color: var(--color-text); }
+[data-theme="dark"] .hero__photo-caption {
+    background: rgba(22, 27, 51, 0.94);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+}
+[data-theme="dark"] .hero__card-label { color: var(--color-accent); }
+[data-theme="dark"] .hero__card-title { color: var(--color-text); }
+[data-theme="dark"] .hero__card-text { color: var(--color-muted); }
+[data-theme="dark"] .hero__photo-wrap {
+    background: linear-gradient(135deg, var(--color-secondary-soft), var(--color-bg-alt));
+}
+
+/* КНОПКИ */
+[data-theme="dark"] .btn--primary {
+    background: var(--color-accent);
+    color: #1E2A5A;
+    box-shadow: 0 8px 20px rgba(242, 140, 40, 0.25);
+}
+[data-theme="dark"] .btn--primary:hover {
+    background: var(--color-accent-hover);
+    box-shadow: 0 14px 28px rgba(242, 140, 40, 0.35);
+}
+[data-theme="dark"] .btn--ghost {
+    border-color: var(--color-border);
+    color: var(--color-text);
+}
+[data-theme="dark"] .btn--ghost:hover {
+    border-color: var(--color-accent);
+    background: var(--color-surface);
+    color: var(--color-accent);
+}
+[data-theme="dark"] .btn--accent {
+    background: var(--color-accent);
+    color: #1E2A5A;
+}
+[data-theme="dark"] .btn--accent:hover { background: var(--color-accent-hover); }
+
+/* СЕКЦИИ */
+[data-theme="dark"] .section--alt { background: var(--color-bg-alt); }
+[data-theme="dark"] .section__title { color: var(--color-text); }
+[data-theme="dark"] .section__sub { color: var(--color-muted); }
+[data-theme="dark"] .section__eyebrow { color: var(--color-secondary); }
+
+/* ФИКС БЛОКА .RESULT (Работаю строго на результат) */
+[data-theme="dark"] .result {
+    background: #0A0D1C; /* Тёмный фон, не сливается */
+    color: var(--color-text);
+}
+[data-theme="dark"] .result__title { color: var(--color-text); }
+[data-theme="dark"] .result__text { color: var(--color-muted); }
+
+/* КАРТОЧКИ */
+[data-theme="dark"] .card,
+[data-theme="dark"] .service,
+[data-theme="dark"] .stat,
+[data-theme="dark"] .step,
+[data-theme="dark"] .review-card,
+[data-theme="dark"] .doc-item,
+[data-theme="dark"] .faq__item,
+[data-theme="dark"] .journal-card {
+    background: var(--color-surface);
+    border-color: var(--color-border);
+    color: var(--color-text);
+}
+[data-theme="dark"] .card:hover,
+[data-theme="dark"] .service:hover,
+[data-theme="dark"] .review-card:hover {
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+}
+[data-theme="dark"] .card__title,
+[data-theme="dark"] .service__title,
+[data-theme="dark"] .stat__num,
+[data-theme="dark"] .step h3,
+[data-theme="dark"] .review-card__name,
+[data-theme="dark"] .doc-item__info h3,
+[data-theme="dark"] .journal-card__title {
+    color: var(--color-text);
+}
+[data-theme="dark"] .card__text,
+[data-theme="dark"] .service p,
+[data-theme="dark"] .stat__label,
+[data-theme="dark"] .step p,
+[data-theme="dark"] .review-card__text,
+[data-theme="dark"] .doc-item__info p,
+[data-theme="dark"] .journal-card__excerpt {
+    color: var(--color-muted);
+}
+[data-theme="dark"] .card__result {
+    color: var(--color-text);
+    border-top-color: var(--color-border);
+}
+[data-theme="dark"] .review-card__quote { color: var(--color-accent-soft); }
+[data-theme="dark"] .review-card__stars { color: var(--color-accent); }
+[data-theme="dark"] .doc-item__icon {
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
+}
+[data-theme="dark"] .journal-card__date { color: var(--color-accent); }
+
+/* FAQ */
+[data-theme="dark"] .faq__question { color: var(--color-text); }
+[data-theme="dark"] .faq__icon::before,
+[data-theme="dark"] .faq__icon::after { background: var(--color-text); }
+[data-theme="dark"] .faq__answer p { color: var(--color-muted); }
+
+/* ФОРМЫ */
+[data-theme="dark"] .form {
+    background: var(--color-surface);
+    border-color: var(--color-border);
+}
+[data-theme="dark"] .form__label { color: var(--color-text); }
+[data-theme="dark"] .form__input,
+[data-theme="dark"] select.form__input,
+[data-theme="dark"] textarea.form__input {
+    background: var(--color-bg-alt);
+    color: var(--color-text);
+    border-color: var(--color-border);
+}
+[data-theme="dark"] .form__input::placeholder { color: var(--color-muted); opacity: 0.6; }
+[data-theme="dark"] .form__input:focus {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px rgba(242, 140, 40, 0.2);
+}
+[data-theme="dark"] .form__note { color: var(--color-muted); }
+[data-theme="dark"] .contact__text { color: var(--color-muted); }
+[data-theme="dark"] .contact__link { color: var(--color-text); }
+
+/* FOOTER */
+[data-theme="dark"] .footer {
+    background: var(--color-bg-alt);
+    border-top-color: var(--color-border);
+}
+[data-theme="dark"] .footer__col h4 { color: var(--color-text); }
+[data-theme="dark"] .footer__col a,
+[data-theme="dark"] .footer__col p { color: var(--color-muted); }
+[data-theme="dark"] .footer__col a:hover { color: var(--color-accent); }
+[data-theme="dark"] .footer__logo { color: var(--color-text); }
+[data-theme="dark"] .footer__bottom {
+    color: var(--color-muted);
+    border-top-color: var(--color-border);
+}
+[data-theme="dark"] .footer__bottom a { color: var(--color-accent); }
+
+/* МОДАЛКИ И АДМИНКА */
+[data-theme="dark"] .modal__panel { background: var(--color-surface); color: var(--color-text); }
+[data-theme="dark"] .modal__title { color: var(--color-text); }
+[data-theme="dark"] .modal__close { background: var(--color-bg-alt); color: var(--color-text); }
+[data-theme="dark"] .modal__close:hover { background: var(--color-danger); color: #fff; }
+[data-theme="dark"] .admin-split { background: var(--color-bg); }
+[data-theme="dark"] .admin-editor { background: var(--color-bg-alt); border-right-color: var(--color-border); }
+[data-theme="dark"] .admin-editor__head { background: var(--color-surface); border-bottom-color: var(--color-border); }
+[data-theme="dark"] .admin-editor__title { color: var(--color-text); }
+[data-theme="dark"] .admin-preview { background: var(--color-bg-alt); }
+[data-theme="dark"] .admin-preview__head { background: var(--color-surface); border-bottom-color: var(--color-border); }
+[data-theme="dark"] .admin-tab { background: var(--color-surface); color: var(--color-text); }
+[data-theme="dark"] .admin-tab:hover { background: var(--color-border); }
+[data-theme="dark"] .admin-tab.is-active { background: var(--color-accent); color: #1E2A5A; }
+[data-theme="dark"] .admin-fields .form__label { color: var(--color-text); }
+[data-theme="dark"] .admin-fields .form__input { background: var(--color-bg); color: var(--color-text); border-color: var(--color-border); }
+[data-theme="dark"] .admin-card-item { background: var(--color-bg); border-color: var(--color-border); }
+[data-theme="dark"] .admin-card-item strong { color: var(--color-text); }
+[data-theme="dark"] .preview-page { background: var(--color-surface); color: var(--color-text); box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5); }
+
+/* PAGE HERO (ЖУРНАЛ, О СЕБЕ, ОТЗЫВЫ, ДОКУМЕНТЫ) */
+[data-theme="dark"] .page-hero { background: transparent; }
+[data-theme="dark"] .page-hero__title { color: var(--color-text); }
+[data-theme="dark"] .page-hero__text { color: var(--color-muted); }
+
+/* СЕКЦИИ БЕЗ ID (AUDIENCE, GUARANTEES) */
+[data-theme="dark"] [data-audience],
+[data-theme="dark"] [data-guarantees] {
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+[data-theme="dark"] [data-audience] .section__title,
+[data-theme="dark"] [data-guarantees] .section__title {
+    color: var(--color-text);
+}

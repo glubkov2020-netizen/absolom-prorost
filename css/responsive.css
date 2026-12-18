@@ -1,0 +1,238 @@
+/* =========================================
+   1. КОНСОЛИДИРОВАННЫЙ АДАПТИВ
+   ========================================= */
+
+/* Планшеты (1024px и меньше) */
+@media (max-width: 1024px) {
+    .hero__inner {
+        grid-template-columns: 1fr;
+    }
+    .hero__visual {
+        justify-content: flex-start;
+    }
+    .cards--3,
+    .services__grid,
+    .journal__grid,
+    .reviews__grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .about__grid {
+        grid-template-columns: 1fr;
+    }
+    .contact__inner {
+        grid-template-columns: 1fr;
+        gap: 40px;
+    }
+    .profile {
+        grid-template-columns: 1fr;
+        gap: 40px;
+    }
+    .footer__inner {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+/* Планшеты и узкие десктопы (1100px и меньше): меню-бургер */
+@media (max-width: 1100px) {
+    .burger {
+        display: flex;
+    }
+    .nav {
+        position: fixed;
+        top: var(--header-h);
+        left: 0; right: 0; bottom: auto;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        padding: 24px;
+        gap: 10px;
+        background: var(--color-surface);
+        border-bottom: 1px solid var(--color-border);
+        box-shadow: 0 20px 40px rgba(30,42,90,0.08);
+        max-height: calc(100dvh - var(--header-h));
+        overflow-y: auto;
+        visibility: hidden;
+        opacity: 0;
+        transform: translate3d(0, -8px, 0);
+        transition: opacity 0.45s ease, transform 0.45s ease, visibility 0s linear 0.45s;
+    }
+    .nav.is-open {
+        visibility: visible;
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+        transition: opacity 0.45s ease, transform 0.45s ease, visibility 0s linear 0s;
+    }
+    .nav__link {
+        padding: 12px 0;
+        font-size: 17px;
+        white-space: normal;
+    }
+    .nav__link--cta {
+        text-align: center;
+        padding: 14px 22px;
+        margin-top: 6px;
+    }
+}
+
+/* Мобильные (768px и меньше) */
+@media (max-width: 768px) {
+    /* Header */
+    .header {
+        background: var(--color-surface);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+    .header.is-scrolled {
+        background: var(--color-surface);
+    }
+
+    /* Сетки */
+    .cards--3,
+    .services__grid,
+    .journal__grid,
+    .reviews__grid {
+        grid-template-columns: 1fr;
+    }
+    .steps {
+        grid-template-columns: 1fr;
+    }
+    .footer__inner {
+        grid-template-columns: 1fr;
+    }
+
+    /* Hero */
+    .hero {
+        padding: 40px 0 32px;
+    }
+    .hero__photo-wrap {
+        max-width: 100%;
+        aspect-ratio: 4 / 4.5;
+    }
+    .hero__badges {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 6px;
+        gap: 12px;
+    }
+    .hero__badges span {
+        flex-shrink: 0;
+        scroll-snap-align: start;
+        white-space: nowrap;
+    }
+
+    /* Marquee */
+    .marquee {
+        padding: 10px 0;
+    }
+    .marquee__track span {
+        font-size: 11px;
+        padding: 0 14px;
+    }
+    .marquee__track span::after {
+        margin-left: 14px;
+    }
+    .marquee__track {
+        animation-duration: 30s;
+    }
+
+    /* Sticky-заголовки для FAQ/services (опционально) */
+    .faq .section__title,
+    .services .section__title {
+        position: sticky;
+        top: var(--header-h);
+        z-index: 5;
+        background: var(--color-bg);
+        padding: 12px 0;
+        margin: 0 -12px;
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    /* Журнал: карточки */
+    .journal-card {
+        padding: 20px;
+    }
+    .journal-card__title {
+        font-size: 18px;
+    }
+
+    /* Формы */
+    .form {
+        padding: 22px;
+    }
+    .contact__inner {
+        gap: 32px;
+    }
+
+    /* Модалки */
+    .modal__panel {
+        padding: 28px 20px 20px;
+    }
+
+    /* Секции */
+    .section {
+        padding: 56px 0;
+    }
+}
+
+/* Маленькие мобильные (480px и меньше) */
+@media (max-width: 480px) {
+    .container {
+        padding: 0 16px;
+    }
+    .section__title::after {
+        margin-top: 12px;
+    }
+    .btn {
+        padding: 12px 20px;
+        font-size: 14px;
+    }
+}
+
+/* Тактильная отдача (прикосновения) */
+@media (hover: none) {
+    .btn:active,
+    .card:active,
+    .service:active,
+    .stat:active,
+    .review-card:active {
+        transform: scale(0.97);
+        transition: transform 0.1s ease;
+    }
+    .faq__item:active {
+        background: var(--color-bg-alt);
+    }
+    .nav__link:hover::after {
+        transform: none;
+    }
+}
+
+/* Отключение pull-to-refresh */
+body {
+    overscroll-behavior-y: contain;
+}
+
+/* prefers-reduced-motion (для анимаций) */
+@media (prefers-reduced-motion: reduce) {
+    .marquee__track {
+        animation: none;
+    }
+    .marquee {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    .reveal {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+    .hero__content > *,
+    .hero__visual,
+    .page-hero__inner > * {
+        animation: none;
+        opacity: 1;
+        transform: none;
+    }
+}

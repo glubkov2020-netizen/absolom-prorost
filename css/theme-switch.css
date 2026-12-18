@@ -1,0 +1,48 @@
+.theme-switch {
+    position: fixed;
+    left: 14px;
+    bottom: 14px;
+    z-index: 60;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: rgba(30, 42, 90, 0.06);
+    color: rgba(30, 42, 90, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(30, 42, 90, 0.08);
+    cursor: pointer;
+    transition: background 0.25s ease, color 0.25s ease, transform 0.25s ease;
+    -webkit-tap-highlight-color: transparent;
+    font-size: 17px;
+    padding: 0;
+}
+.theme-switch:hover {
+    background: var(--color-dark);
+    color: #fff;
+    transform: rotate(20deg);
+}
+.theme-switch:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+}
+.theme-switch:active { transform: scale(0.94); }
+.theme-switch__icon { font-size: 16px; line-height: 1; display: block; }
+
+@media (max-width: 768px) {
+    .theme-switch {
+        bottom: calc(80px + env(safe-area-inset-bottom));
+        left: 14px;
+        width: 44px;
+        height: 44px;
+    }
+}
+
+@media (hover: none) {
+    .theme-switch:hover {
+        background: rgba(30, 42, 90, 0.06);
+        color: rgba(30, 42, 90, 0.6);
+        transform: none;
+    }
+}
