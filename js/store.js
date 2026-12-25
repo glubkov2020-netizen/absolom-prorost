@@ -105,8 +105,7 @@
         return fetchPromise;
     };
 
-    const save = (data) => {
-        // Локальное применение (используется после публикации из админки)
+    const persist = (data) => {
         try {
             applyData(data, data && data._meta, { source: 'admin' });
             return true;
@@ -115,6 +114,11 @@
             return false;
         }
     };
+
+    // save оставлен для совместимости (его оборачивает toast.js)
+    const save = (data) => persist(data);
+    // setPublished не оборачивается тостом — используется после публикации в админке
+    const setPublished = (data) => persist(data);
 
     const reset = () => {
         try { localStorage.removeItem(CACHE_KEY); } catch (e) {}
@@ -151,6 +155,7 @@
     window.ObrazStore = {
         load: () => current,
         save,
+        setPublished,
         reset,
         refresh: () => fetchPublished({ force: true }),
         ready: () => fetchPublished(),

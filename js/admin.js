@@ -1,4 +1,8 @@
 (function () {
+    // Важно: внутри iframe (живое превью) и на страницах ?preview=1 админка не запускается.
+    // Иначе при активной сессии она открывалась бы вложенно внутри собственного предпросмотра.
+    if (window.self !== window.top || new URLSearchParams(location.search).has('preview')) return;
+
     const USER = 'admin';
     const PASS = 'obraz2025';
     const SESSION_KEY = 'obraz_admin_session';
@@ -74,31 +78,16 @@
         </div>
 
         <div class="modal admin-split-modal" id="adminModal" aria-hidden="true">
-            <div class="admin-split" role="dialog" aria-modal="true">
-                <div class="admin-editor">
-                    <div class="admin-editor__head">
-                        <div class="admin-editor__title">
-                            <span id="adminStatusBadge" class="admin-status-badge" style="display:none;">● Не опубликовано</span>
-                            <span id="adminStatusText">Редактор контента</span>
-                        </div>
-                        <div class="admin-editor__actions">
-                            <button class="btn btn--ghost admin-icon-btn" id="adminUndoBtn" title="Отменить (Ctrl+Z)" disabled>↶</button>
-                            <button class="btn btn--ghost admin-icon-btn" id="adminRedoBtn" title="Вернуть (Ctrl+Shift+Z)" disabled>↷</button>
-                            <button class="btn btn--ghost" id="adminSectionReset" style="padding:6px 10px;font-size:12px;margin-right:4px;">Сбросить секцию</button>
-                            <button class="btn btn--ghost" id="adminClose" style="padding:6px 10px;font-size:12px;" title="Закрыть редактор (сессия сохранится)">✕</button>
-                            <button class="btn btn--ghost" id="adminLogout" style="padding:6px 12px;font-size:12px;">Выйти</button>
-                        </div>
+            <div class="admin-split" role="dialog" aria-modal="true" aria-label="Админ-панель">
+                <header class="admin-topbar">
+                    <div class="admin-topbar__brand">
+                        <span class="admin-topbar__logo" aria-hidden="true">⚙</span>
+                        <span class="admin-topbar__name">Админка</span>
+                        <span id="adminStatusBadge" class="admin-status-badge" style="display:none;">● Не опубликовано</span>
                     </div>
-                    <div class="admin-search-row" id="adminSearchRow">
-                        <input type="search" id="adminSearch" class="form__input" placeholder="Поиск по полям и разделам…" autocomplete="off">
-                        <span id="adminSearchInfo" class="admin-search-info"></span>
-                        <button type="button" class="btn btn--ghost admin-icon-btn" id="adminSearchClear" title="Очистить поиск" style="display:none;">×</button>
-                    </div>
-                    <div class="admin-editor__body" id="adminFormContainer"></div>
-                </div>
-                <div class="admin-preview">
-                    <div class="admin-preview__head">
-                        <select id="adminPageSelect" class="form__input" style="width:auto; padding:6px 12px; font-size:13px; font-weight:600;">
+                    <label class="admin-topbar__page">
+                        <span>Страница</span>
+                        <select id="adminPageSelect" class="form__input">
                             <option value="overview">Обзор</option>
                             <option value="index">Главная</option>
                             <option value="about">О себе</option>
@@ -108,21 +97,43 @@
                             <option value="requests">Заявки с сайта</option>
                             <option value="settings">Публикация и настройки</option>
                         </select>
-                        <div class="admin-preview__actions">
-                            <button class="btn btn--ghost admin-tool-btn" id="adminPreviewToggle">Превью</button>
-                            <button class="btn btn--ghost admin-tool-btn" id="adminLivePreviewBtn" title="Показать настоящую страницу сайта с вашими правками">Живой сайт</button>
-                            <button class="btn btn--ghost admin-tool-btn" id="adminOpenPage" title="Открыть страницу сайта в новой вкладке">Открыть сайт ↗</button>
-                            <button class="btn btn--ghost admin-tool-btn" id="adminExportBtn" title="Скачать data.json (запасной вариант, если нет токена)">Скачать data.json</button>
-                            <label class="btn btn--ghost admin-tool-btn" style="cursor:pointer; margin:0;">
-                                Импорт
-                                <input type="file" id="adminImportInput" accept=".json,application/json" style="display:none;">
-                            </label>
-                            <button class="btn btn--ghost admin-tool-btn" id="adminResetBtn">Сброс</button>
-                            <button class="btn btn--ghost admin-tool-btn" id="adminSaveBtn" title="Сохранить черновик в этом браузере (Ctrl/⌘ + S)">Черновик</button>
-                            <button class="btn btn--primary admin-tool-btn admin-tool-btn--save" id="adminPublishBtn" title="Опубликовать для всех посетителей">Опубликовать</button>
-                        </div>
+                    </label>
+                    <div class="admin-topbar__status" id="adminStatusText">Редактор контента</div>
+                    <div class="admin-topbar__actions">
+                        <button class="btn btn--ghost admin-icon-btn" id="adminUndoBtn" title="Отменить (Ctrl+Z)" aria-label="Отменить" disabled>↶</button>
+                        <button class="btn btn--ghost admin-icon-btn" id="adminRedoBtn" title="Вернуть (Ctrl+Shift+Z)" aria-label="Вернуть" disabled>↷</button>
+                        <button class="btn btn--ghost admin-tool-btn" id="adminSaveBtn" title="Сохранить черновик в этом браузере (Ctrl/⌘ + S)">Сохранить черновик</button>
+                        <button class="btn btn--primary admin-tool-btn admin-tool-btn--save" id="adminPublishBtn" title="Опубликовать изменения для всех посетителей">Опубликовать на сайте</button>
+                        <button class="btn btn--ghost admin-icon-btn" id="adminClose" title="Закрыть админку (правки останутся в черновике)" aria-label="Закрыть">✕</button>
+                        <button class="btn btn--ghost admin-tool-btn" id="adminLogout">Выйти</button>
                     </div>
-                    <div class="admin-preview__body" id="adminPreviewContainer"></div>
+                </header>
+                <div class="admin-workspace">
+                    <div class="admin-editor">
+                        <div class="admin-editor__head">
+                            <div class="admin-editor__title">Редактор</div>
+                            <div class="admin-editor__actions">
+                                <button class="btn btn--ghost admin-tool-btn" id="adminSectionReset" title="Вернуть текущую секцию к базовым данным">Сбросить секцию</button>
+                            </div>
+                        </div>
+                        <div class="admin-search-row" id="adminSearchRow">
+                            <input type="search" id="adminSearch" class="form__input" placeholder="Поиск по полям…" autocomplete="off">
+                            <span id="adminSearchInfo" class="admin-search-info"></span>
+                            <button type="button" class="btn btn--ghost admin-icon-btn" id="adminSearchClear" title="Очистить поиск" style="display:none;">×</button>
+                        </div>
+                        <div class="admin-editor__body" id="adminFormContainer"></div>
+                    </div>
+                    <div class="admin-preview">
+                        <div class="admin-preview__head">
+                            <div class="admin-preview__title">Предпросмотр</div>
+                            <div class="admin-preview__actions">
+                                <button class="btn btn--ghost admin-tool-btn" id="adminPreviewToggle">Превью</button>
+                                <button class="btn btn--ghost admin-tool-btn" id="adminLivePreviewBtn" title="Показать настоящую страницу сайта с вашими правками">Живой сайт</button>
+                                <button class="btn btn--ghost admin-tool-btn" id="adminOpenPage" title="Открыть страницу сайта в новой вкладке">Открыть страницу ↗</button>
+                            </div>
+                        </div>
+                        <div class="admin-preview__body" id="adminPreviewContainer"></div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -364,10 +375,11 @@
 
     const publishNow = async () => {
         if (publishing) return false;
+        readSettingsForm();
         const cfg = readPubConfig();
         const token = String(cfg.token || '').trim();
         if (!token) {
-            window.ObrazToast && window.ObrazToast.show('Укажите GitHub-токен в разделе «Публикация и настройки»');
+            window.ObrazToast && window.ObrazToast.show('Сначала укажите GitHub-токен в разделе «Публикация и настройки»');
             pageSelect.value = 'settings';
             currentPage = 'settings';
             currentSection = 'settings';
@@ -376,6 +388,11 @@
         }
         const problems = validateRequired();
         if (problems > 0) return false;
+        if (!dirtyNow()) {
+            if (!confirm('Вы не вносили новых изменений. Всё равно переопубликовать текущую версию data.json?')) return false;
+        } else if (!confirm('Опубликовать изменения на сайте? Файл data.json обновится в GitHub, и через 1–2 минуты новую версию увидят все посетители.')) {
+            return false;
+        }
 
         const payload = buildPublishPayload();
         const text = JSON.stringify(payload, null, 2) + '\n';
@@ -432,7 +449,8 @@
             writePubConfig(cfg);
 
             // Применяем локально: теперь это новая опубликованная версия
-            window.ObrazStore.save(payload);
+            if (window.ObrazStore.setPublished) window.ObrazStore.setPublished(payload);
+            else window.ObrazStore.save(payload);
             adminData = stripMeta(clone(payload));
             publishedBaseline = JSON.stringify(stripMeta(adminData));
             hasChanges = false;
@@ -564,13 +582,18 @@
         });
 
         document.getElementById('adminLogout').addEventListener('click', () => {
-            if (hasChanges && !confirm('У вас есть неопубликованные изменения — они останутся в черновике. Выйти?')) return;
+            if (dirtyNow()) {
+                saveDraftNow();
+                if (!confirm('Неопубликованные изменения сохранены в черновик. Выйти из админки?')) return;
+            }
+            if (livePreviewOn) closeLivePreview();
             localStorage.removeItem(SESSION_KEY);
             adminModal.classList.remove('is-open');
             document.body.style.overflow = '';
         });
 
         document.getElementById('adminClose').addEventListener('click', () => {
+            if (livePreviewOn) closeLivePreview();
             adminModal.classList.remove('is-open');
             document.body.style.overflow = '';
             const preview = adminModal.querySelector('.admin-preview');
@@ -594,6 +617,7 @@
             Object.keys(editorScroll).forEach(k => delete editorScroll[k]);
             currentPage = e.target.value;
             currentSection = currentPage === 'index' ? 'hero' : currentPage;
+            if (searchInput) searchInput.value = '';
             if (livePreviewOn) {
                 const url = livePreviewUrl();
                 if (url) { if (liveFrame) liveFrame.src = url; }
@@ -605,18 +629,6 @@
         document.getElementById('adminSaveBtn').addEventListener('click', saveDraftNow);
 
         document.getElementById('adminPublishBtn').addEventListener('click', publishNow);
-
-        document.getElementById('adminResetBtn').addEventListener('click', () => {
-            if (confirm('Сбросить всё к базовым данным? Неопубликованные правки в этом браузере будут потеряны.')) {
-                pushHistory('reset');
-                adminData = defaultsSnapshot();
-                hasChanges = dirtyNow();
-                scheduleDraftSave();
-                updateStatus();
-                updateUI();
-                window.ObrazToast && window.ObrazToast.show('Данные сброшены к базовым — опубликуйте, чтобы применить на сайте');
-            }
-        });
 
         document.getElementById('adminSectionReset').addEventListener('click', () => {
             if (!confirm('Сбросить текущую секцию к базовым данным?')) return;
@@ -638,30 +650,6 @@
             scheduleDraftSave();
             updateStatus();
             updateUI();
-        });
-
-        document.getElementById('adminExportBtn').addEventListener('click', downloadDataJson);
-
-        document.getElementById('adminImportInput').addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-                try {
-                    const parsed = JSON.parse(ev.target.result);
-                    pushHistory('import');
-                    adminData = stripMeta(mergeDefaults(defaultsSnapshot(), stripMeta(parsed)));
-                    hasChanges = dirtyNow();
-                    scheduleDraftSave();
-                    updateStatus();
-                    updateUI();
-                    window.ObrazToast && window.ObrazToast.show('Данные импортированы — проверьте и опубликуйте');
-                } catch (err) {
-                    alert('Ошибка импорта: ' + err.message);
-                }
-            };
-            reader.readAsText(file);
-            e.target.value = '';
         });
 
         document.getElementById('adminPreviewToggle').addEventListener('click', () => {
@@ -723,6 +711,17 @@
             }
             if (t.closest('[data-pub-action="publish"]')) { readSettingsForm(); publishNow(); return; }
             if (t.closest('[data-pub-action="download"]')) { downloadDataJson(); return; }
+            if (t.closest('[data-pub-action="reset-all"]')) {
+                if (!confirm('Сбросить весь контент к базовым данным? Неопубликованные правки в этом браузере будут потеряны.')) return;
+                pushHistory('reset');
+                adminData = defaultsSnapshot();
+                hasChanges = dirtyNow();
+                scheduleDraftSave();
+                updateStatus();
+                updateUI();
+                window.ObrazToast && window.ObrazToast.show('Данные сброшены к базовым — опубликуйте, чтобы применить на сайте');
+                return;
+            }
             if (t.closest('[data-pub-action="discard-draft"]')) {
                 if (!confirm('Удалить черновик и вернуться к опубликованной версии сайта?')) return;
                 removeDraft();
@@ -770,6 +769,32 @@
                 return;
             }
             if (t.id === 'adminReqFilter') { requestFilter = t.value; updateUI(); return; }
+            if (t.id === 'pubShowToken') {
+                const inp = document.getElementById('pubToken');
+                if (inp) inp.type = t.checked ? 'text' : 'password';
+                return;
+            }
+            if (t.id === 'adminImportInput') {
+                const file = t.files && t.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    try {
+                        const parsed = JSON.parse(ev.target.result);
+                        pushHistory('import');
+                        adminData = stripMeta(mergeDefaults(defaultsSnapshot(), stripMeta(parsed)));
+                        hasChanges = dirtyNow();
+                        scheduleDraftSave();
+                        updateStatus();
+                        updateUI();
+                        window.ObrazToast && window.ObrazToast.show('Данные импортированы — проверьте и опубликуйте');
+                    } catch (err) {
+                        alert('Ошибка импорта: ' + err.message);
+                    }
+                };
+                reader.readAsText(file);
+                t.value = '';
+            }
         });
 
         formContainer.addEventListener('input', (e) => {
@@ -808,11 +833,6 @@
             }
         });
 
-        // Защита от потери несохранённых изменений при закрытии вкладки
-        window.addEventListener('beforeunload', (e) => {
-            if (dirtyNow()) { e.preventDefault(); e.returnValue = ''; }
-        });
-
         // Если data.json пришёл с сервера после открытия — обновляем базовую линию
         const syncFromStore = () => {
             if (!adminModal.classList.contains('is-open')) return;
@@ -845,16 +865,27 @@
         }
     };
 
+    const PAGE_LABELS = { overview: 'Обзор', index: 'Главная', about: 'О себе', journal: 'Журнал', reviews: 'Отзывы', documents: 'Документы', requests: 'Заявки с сайта', settings: 'Публикация и настройки' };
+    const SECTION_LABELS = {
+        hero: 'Hero', about: 'О себе', directions: 'Направления', services: 'Услуги', process: 'Процесс',
+        quiz: 'Навигатор', result: 'Результат', reviews: 'Отзывы', faq: 'FAQ', marquee: 'Бегущая строка',
+        contact: 'Контакты', site: 'Сайт и контакты'
+    };
+
     const updateStatus = () => {
         hasChanges = dirtyNow();
         const next = hasChanges ? 'inline-block' : 'none';
         if (statusBadge.style.display !== next) statusBadge.style.display = next;
         if (statusText) {
-            const base = currentPage === 'overview' ? 'Обзор' : (currentPage === 'settings' ? 'Публикация и настройки' : (currentPage === 'requests' ? 'Заявки с сайта' : 'Редактор контента'));
-            let info = base;
+            let info = '';
+            if (currentPage === 'index') {
+                info = 'Главная → ' + (SECTION_LABELS[currentSection] || currentSection || '');
+            } else {
+                info = PAGE_LABELS[currentPage] || 'Редактор контента';
+            }
             const meta = window.ObrazStore && window.ObrazStore.getMeta ? window.ObrazStore.getMeta() : null;
-            if (meta && meta.updatedAt) info += ' · на сайте: ' + fmtDate(meta.updatedAt);
-            if (hasChanges && draftSavedAt) info += ' · черновик: ' + new Date(draftSavedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+            if (meta && meta.updatedAt) info += ' · на сайте версия от ' + fmtDate(meta.updatedAt);
+            if (hasChanges && draftSavedAt) info += ' · черновик сохранён ' + new Date(draftSavedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
             if (statusText.textContent !== info) statusText.textContent = info;
         }
     };
@@ -895,14 +926,15 @@
         });
         liveFrame.src = url;
         const btn = document.getElementById('adminLivePreviewBtn');
-        if (btn) btn.classList.add('is-active');
+        if (btn) { btn.classList.add('is-active'); btn.textContent = 'Выключить живой сайт'; btn.setAttribute('aria-pressed', 'true'); }
+        if (searchRow) searchRow.style.display = '';
     };
 
     const closeLivePreview = () => {
         livePreviewOn = false;
         liveFrame = null;
         const btn = document.getElementById('adminLivePreviewBtn');
-        if (btn) btn.classList.remove('is-active');
+        if (btn) { btn.classList.remove('is-active'); btn.textContent = 'Живой сайт'; btn.setAttribute('aria-pressed', 'false'); }
         renderPreview();
     };
 
@@ -912,6 +944,7 @@
     };
 
     const updateUI = () => {
+        updateStatus();
         renderEditor();
         schedulePreview();
     };
@@ -1019,10 +1052,10 @@
         const formOn = !!(site.webhookUrl || site.formEmail || (!emailPlaceholder && site.email));
 
         const warnings = [];
-        if (emailPlaceholder) warnings.push('В разделе «Сайт» указан шаблонный e-mail hello@example.com — замените на реальный.');
-        if (/79000000000/.test(site.whatsapp || '')) warnings.push('WhatsApp-ссылка содержит шаблонный номер 7 900 000-00-00 — укажите настоящий.');
-        if (!hasToken) warnings.push('GitHub-токен не настроен: публикация пока недоступна. Откройте «Публикация и настройки».');
-        if (!formOn) warnings.push('Доставка заявок не настроена — формы пока не доходят до владельца. Укажите e-mail для заявок или webhook в «Публикация и настройки».');
+        if (emailPlaceholder) warnings.push({ text: 'В разделе «Сайт» указан шаблонный e-mail hello@example.com — замените на реальный.', label: 'Открыть «Сайт»', attr: 'data-goto-section="site"' });
+        if (/79000000000/.test(site.whatsapp || '')) warnings.push({ text: 'WhatsApp-ссылка содержит шаблонный номер 7 900 000-00-00 — укажите настоящий.', label: 'Открыть «Сайт»', attr: 'data-goto-section="site"' });
+        if (!hasToken) warnings.push({ text: 'GitHub-токен не настроен: публикация пока недоступна.', label: 'Настроить публикацию', attr: 'data-goto-page="settings"' });
+        if (!formOn) warnings.push({ text: 'Доставка заявок не настроена — формы пока не доходят до владельца.', label: 'Настроить доставку', attr: 'data-goto-page="settings"' });
 
         return `
             <div class="admin-overview">
@@ -1074,7 +1107,7 @@
                 <div class="admin-panel">
                     <h3 class="admin-panel__title">Что требует внимания</h3>
                     ${warnings.length
-                        ? `<ul class="admin-warn-list">${warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul>`
+                        ? `<ul class="admin-warn-list">${warnings.map(w => `<li><span>${esc(w.text)}</span> <button type="button" class="admin-link-btn" ${w.attr}>${esc(w.label)}</button></li>`).join('')}</ul>`
                         : '<p class="admin-ok">Всё настроено: публикация и доставка заявок работают.</p>'}
                 </div>
                 <div class="admin-panel">
@@ -1104,6 +1137,7 @@
                     <label class="form__label">Ветка<input type="text" id="pubBranch" class="form__input" value="${esc(cfg.branch)}" autocomplete="off"></label>
                     <label class="form__label">Файл<input type="text" id="pubPath" class="form__input" value="${esc(cfg.path)}" autocomplete="off"></label>
                     <label class="form__label">GitHub-токен (fine-grained, Contents: Read and write)<input type="password" id="pubToken" class="form__input" value="${esc(cfg.token)}" placeholder="github_pat_…" autocomplete="off"></label>
+                    <label class="admin-check"><input type="checkbox" id="pubShowToken"> Показать токен</label>
                     <p class="admin-hint">Где взять: GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token. Repository access: только <strong>${esc(cfg.owner)}/${esc(cfg.repo)}</strong>. Permissions → Repository permissions → <strong>Contents: Read and write</strong>. Скопируйте токен и вставьте сюда.</p>
                     <div class="admin-settings__row">
                         <button type="button" class="btn btn--ghost" data-pub-action="save-token">Сохранить настройки</button>
@@ -1120,6 +1154,15 @@
                     <label class="form__label">E-mail для заявок (FormSubmit)<input type="email" class="form__input" data-bind="site.formEmail" value="${esc(site.formEmail || '')}" placeholder="name@example.ru"></label>
                     <label class="form__label">Webhook URL (Google Apps Script, Cloudflare Worker, Make и т.п.)<input type="url" class="form__input" data-bind="site.webhookUrl" value="${esc(site.webhookUrl || '')}" placeholder="https://…"></label>
                     <p class="admin-hint">FormSubmit при первой отправке пришлёт на e-mail письмо активации — подтвердите его, и заявки начнут приходить. Webhook получает POST с JSON: _type (request/review), name, contact, message и т.д. Если указаны оба канала, используется webhook, а при ошибке — e-mail.</p>
+                </section>
+                <section class="admin-panel">
+                    <h3 class="admin-panel__title">Данные и резервные копии</h3>
+                    <div class="admin-settings__row">
+                        <button type="button" class="btn btn--ghost" data-pub-action="download">Скачать data.json</button>
+                        <label class="btn btn--ghost" style="cursor:pointer; margin:0;">Импорт из JSON<input type="file" id="adminImportInput" accept=".json,application/json" style="display:none;"></label>
+                        <button type="button" class="btn btn--ghost" data-pub-action="reset-all">Сбросить всё к базовым</button>
+                    </div>
+                    <p class="admin-hint">Импорт загружает data.json в черновик (ничего не публикует). «Сбросить всё» возвращает базовые тексты сайта — после этого нужно нажать «Опубликовать».</p>
                 </section>
                 <section class="admin-panel">
                     <h3 class="admin-panel__title">Черновик</h3>
@@ -1632,6 +1675,8 @@
         });
 
         if (searchRow) searchRow.style.display = (currentPage === 'overview' || currentPage === 'settings' || currentPage === 'requests') ? 'none' : '';
+        const secResetBtn = document.getElementById('adminSectionReset');
+        if (secResetBtn) secResetBtn.style.display = (currentPage === 'overview' || currentPage === 'settings' || currentPage === 'requests') ? 'none' : '';
         applyFieldFilter();
         if (currentPage === 'requests') applyRequestFilter();
         updateHistoryButtons();
