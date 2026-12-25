@@ -7,6 +7,8 @@
     const PAGE_MAP = {
         index: 'Главная',
         about: 'О себе',
+        parents: 'Родителям',
+        teens: 'Подросткам',
         journal: 'Журнал',
         reviews: 'Отзывы',
         documents: 'Документы'
@@ -142,6 +144,23 @@
                 selector: `[data-values] .card:nth-child(${i + 1})`
             }));
         }
+
+        // Родителям / Подросткам
+        [['parentsPage', 'parents', 'parents.html'], ['teensPage', 'teens', 'teens.html']].forEach(([key, pg, file]) => {
+            const p = d[key];
+            if (!p) return;
+            push({ kind: 'subpage', page: pg, title: p.title || '', text: p.text || '', url: file, section: '.page-hero', selector: '.page-hero' });
+            (p.cards || []).forEach((c, i) => push({
+                kind: 'subpage', page: pg, title: c.title, text: c.text, url: file,
+                section: '.cards',
+                selector: `.cards .card:nth-child(${i + 1})`
+            }));
+            (p.list || []).forEach((x, i) => push({
+                kind: 'subpage', page: pg, title: (i + 1) + '. ' + (p.listTitle || 'Памятка'), text: x, url: file,
+                section: '.profile__list',
+                selector: `.profile__list li:nth-child(${i + 1})`
+            }));
+        });
 
         // Journal
         (d.journalPage?.items || []).forEach((it, i) => {

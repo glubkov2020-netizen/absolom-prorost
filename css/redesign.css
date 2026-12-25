@@ -1574,7 +1574,7 @@ html .btn.btn--accent:hover,
 /* =========================================================
    АДАПТИВ
    ========================================================= */
-@media (max-width: 1100px) {
+@media (max-width: 1340px) {
     .nav {
         padding: 16px 24px 24px;
         border-radius: 0 0 24px 24px;
@@ -1765,3 +1765,33 @@ img { background: var(--color-bg-alt); }
     color: var(--color-text);
 }
 .review-card__reply strong { color: var(--color-dark); }
+
+/* =========================================================
+   СТРАНИЦЫ «РОДИТЕЛЯМ» И «ПОДРОСТКАМ»
+   ========================================================= */
+.cards--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.subpage-list {
+    max-width: 820px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: clamp(20px, 3vw, 32px) clamp(18px, 3vw, 34px);
+    box-shadow: var(--shadow-card);
+}
+.subpage-list li { font-size: 16px; }
+[data-theme="dark"] .subpage-list { background: var(--color-surface); }
+.page-parents .page-hero::before,
+.page-teens .page-hero::before {
+    background: radial-gradient(circle, rgba(242, 140, 40, .18), transparent 68%);
+}
+.page-teens .page-hero::after {
+    background: radial-gradient(circle, rgba(139, 109, 184, .2), transparent 68%);
+}
+@media (max-width: 768px) {
+    .cards--2 { grid-template-columns: 1fr; }
+    .subpage-list {
+        padding: 18px 16px;
+        border-radius: 18px;
+    }
+    .subpage-list li { font-size: 14px; padding-left: 26px; }
+}

@@ -7,7 +7,8 @@
         '#services .services__grid',
         '#process .steps',
         '.journal__grid',
-        '[data-values] .cards'
+        '[data-values] .cards',
+        '[data-sub-cards]'
     ];
 
     const REVEAL_SELECTORS = [
@@ -22,6 +23,7 @@
         '.profile__bio',
         '.reviews__empty',
         '.docs__list',
+        '.subpage-list',
         '.footer__cta'
     ];
 

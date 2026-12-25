@@ -191,6 +191,8 @@
                             <option value="journal">Журнал</option>
                             <option value="reviews">Отзывы</option>
                             <option value="documents">Документы</option>
+                            <option value="parents">Родителям</option>
+                            <option value="teens">Подросткам</option>
                             <option value="requests">Заявки с сайта</option>
                             <option value="seo">SEO и соцсети</option>
                             <option value="media">Медиафайлы</option>
@@ -527,7 +529,7 @@
         else openPinModal();
     };
 
-    const PAGE_FILES = { index: 'index.html', about: 'about.html', journal: 'journal.html', reviews: 'reviews.html', documents: 'documents.html' };
+    const PAGE_FILES = { index: 'index.html', about: 'about.html', parents: 'parents.html', teens: 'teens.html', journal: 'journal.html', reviews: 'reviews.html', documents: 'documents.html' };
     const PUB_STATUS_ID = 'pubStatus';
 
     const setPubStatus = (msg, type) => {
@@ -1286,7 +1288,7 @@
         }
     };
 
-    const PAGE_LABELS = { overview: 'Обзор', index: 'Главная', about: 'О себе', journal: 'Журнал', reviews: 'Отзывы', documents: 'Документы', requests: 'Заявки с сайта', seo: 'SEO и соцсети', media: 'Медиафайлы', settings: 'Публикация и настройки' };
+    const PAGE_LABELS = { overview: 'Обзор', index: 'Главная', about: 'О себе', parents: 'Родителям', teens: 'Подросткам', journal: 'Журнал', reviews: 'Отзывы', documents: 'Документы', requests: 'Заявки с сайта', seo: 'SEO и соцсети', media: 'Медиафайлы', settings: 'Публикация и настройки' };
     const SECTION_LABELS = {
         hero: 'Hero', about: 'О себе', directions: 'Направления', services: 'Услуги', process: 'Процесс',
         quiz: 'Навигатор', result: 'Результат', reviews: 'Отзывы', faq: 'FAQ', marquee: 'Бегущая строка',
@@ -1567,7 +1569,7 @@
         }
 
         // 6. Ссылки на страницах сайта
-        const pages = ['index.html', 'about.html', 'journal.html', 'reviews.html', 'documents.html'];
+        const pages = ['index.html', 'about.html', 'parents.html', 'teens.html', 'journal.html', 'reviews.html', 'documents.html'];
         for (const page of pages) {
             try {
                 const res = await fetch(page);
@@ -1601,13 +1603,13 @@
     const SEARCH_PAGE_GROUPS = {
         hero: 'index', about: 'index', audience: 'index', guarantees: 'index', directions: 'index', services: 'index',
         process: 'index', result: 'index', quiz: 'index', faq: 'index', marquee: 'index', contact: 'index', site: 'index',
-        aboutPage: 'about', journalPage: 'journal', reviewsPage: 'reviews', documentsPage: 'documents', seo: 'seo'
+        aboutPage: 'about', parentsPage: 'parents', teensPage: 'teens', journalPage: 'journal', reviewsPage: 'reviews', documentsPage: 'documents', seo: 'seo'
     };
-    const SEARCH_PAGE_TITLES = { index: 'Главная', about: 'О себе', journal: 'Журнал', reviews: 'Отзывы', documents: 'Документы', seo: 'SEO и соцсети', settings: 'Настройки', requests: 'Заявки', media: 'Медиа', overview: 'Обзор' };
+    const SEARCH_PAGE_TITLES = { index: 'Главная', about: 'О себе', parents: 'Родителям', teens: 'Подросткам', journal: 'Журнал', reviews: 'Отзывы', documents: 'Документы', seo: 'SEO и соцсети', settings: 'Настройки', requests: 'Заявки', media: 'Медиа', overview: 'Обзор' };
     const SEARCH_SECTION_TITLES = {
         hero: 'Hero', about: 'О себе', audience: 'Кому помогаю', guarantees: 'Гарантии', directions: 'Направления', services: 'Услуги',
         process: 'Процесс', quiz: 'Навигатор', result: 'Результат', reviews: 'Отзывы', faq: 'FAQ', marquee: 'Бегущая строка',
-        contact: 'Контакты', site: 'Сайт', aboutPage: 'О себе', journalPage: 'Журнал', reviewsPage: 'Отзывы', documentsPage: 'Документы', seo: 'SEO'
+        contact: 'Контакты', site: 'Сайт', aboutPage: 'О себе', parentsPage: 'Родителям', teensPage: 'Подросткам', journalPage: 'Журнал', reviewsPage: 'Отзывы', documentsPage: 'Документы', seo: 'SEO'
     };
 
     const renderGlobalSearch = (q) => {
@@ -1681,10 +1683,10 @@
 
     const buildSeoHtml = () => {
         const seoPages = (adminData.seo && adminData.seo.pages) || {};
-        const pages = ['index', 'about', 'journal', 'reviews', 'documents'];
+        const pages = ['index', 'about', 'parents', 'teens', 'journal', 'reviews', 'documents'];
         if (!pages.includes(seoPage)) seoPage = 'index';
         const cur = (seoPages[seoPage] || {});
-        const pageTitles = { index: 'Главная', about: 'О себе', journal: 'Журнал', reviews: 'Отзывы', documents: 'Документы' };
+        const pageTitles = { index: 'Главная', about: 'О себе', parents: 'Родителям', teens: 'Подросткам', journal: 'Журнал', reviews: 'Отзывы', documents: 'Документы' };
         const baseUrl = SITE_URL.replace(/\/$/, '') + '/' + (seoPage === 'index' ? '' : seoPage + '.html');
         const lenClass = (n, min, max) => n >= min && n <= max ? 'ok' : (n > max ? 'over' : 'short');
         const titleVal = cur.title || '';
@@ -2848,6 +2850,35 @@
                 `;
             });
             html += `<button class="btn btn--ghost" data-add="documentsPage.requisites" data-add-template='{"title":"Название","text":"Значение"}' style="width:100%;">+ Добавить реквизит</button>`;
+        } else if (currentPage === 'parents' || currentPage === 'teens') {
+            const key = currentPage === 'parents' ? 'parentsPage' : 'teensPage';
+            const pg = adminData[key] || {};
+            html += `
+                <label class="form__label">Плашка<input type="text" class="form__input" data-bind="${key}.eyebrow" value="${esc(pg.eyebrow || '')}"></label>
+                <label class="form__label">Заголовок страницы<textarea class="form__input" rows="2" data-bind="${key}.title">${esc(pg.title || '')}</textarea></label>
+                <label class="form__label">Подзаголовок<textarea class="form__input" rows="3" data-bind="${key}.text">${esc(pg.text || '')}</textarea></label>
+                <label class="form__label">Заголовок блока «Ситуации»<input type="text" class="form__input" data-bind="${key}.cardsTitle" value="${esc(pg.cardsTitle || '')}"></label>
+            `;
+            (pg.cards || []).forEach((c, i) => {
+                html += `
+                    <div class="admin-card-item" draggable="true" data-arr="${key}.cards" data-idx="${i}">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                            <span class="admin-card-item__handle">☰</span>
+                            <strong style="flex:1;">Карточка ${i+1}</strong>
+                            <div class="admin-card-item__actions">
+                                <button data-move="up" data-arr="${key}.cards" data-idx="${i}">↑</button>
+                                <button data-move="down" data-arr="${key}.cards" data-idx="${i}">↓</button>
+                                <button class="admin-btn-del" data-del="${key}.cards.${i}">✕</button>
+                            </div>
+                        </div>
+                        <label class="form__label">Заголовок<input type="text" class="form__input" data-bind="${key}.cards.${i}.title" value="${esc(c.title)}"></label>
+                        <label class="form__label">Текст<textarea class="form__input" rows="2" data-bind="${key}.cards.${i}.text">${esc(c.text)}</textarea></label>
+                    </div>
+                `;
+            });
+            html += `<button class="btn btn--ghost" data-add="${key}.cards" data-add-template='{"title":"Заголовок","text":"Описание"}' style="width:100%;">+ Добавить карточку</button>`;
+            html += `<label class="form__label">Заголовок блока «Памятка»<input type="text" class="form__input" data-bind="${key}.listTitle" value="${esc(pg.listTitle || '')}"></label>`;
+            html += `<label class="form__label">Пункты (по одному в строке)<textarea class="form__input" rows="6" data-bind="${key}.list">${esc((pg.list || []).join('\n'))}</textarea></label>`;
         } else if (currentPage === 'overview') {
             currentSection = 'overview';
             html += buildOverviewHtml();
@@ -2985,6 +3016,8 @@
             setByPath(adminData, 'hero.badges', value.split('\n').map(s => s.trim()).filter(Boolean));
         } else if (path === 'aboutPage.list') {
             setByPath(adminData, 'aboutPage.list', value.split('\n').map(s => s.trim()).filter(Boolean));
+        } else if (path === 'parentsPage.list' || path === 'teensPage.list') {
+            setByPath(adminData, path, value.split('\n').map(s => s.trim()).filter(Boolean));
         } else {
             setByPath(adminData, path, value);
         }
@@ -3203,6 +3236,17 @@
                 <h3 class="pv-h3">${esc(d.documentsPage.requisitesTitle)}</h3>
                 <p class="pv-muted">${esc(d.documentsPage.requisitesSub)}</p>
                 ${(d.documentsPage.requisites || []).map(r => `<div class="pv-docrow"><strong>${esc(r.title)}</strong><span>${esc(r.text)}</span></div>`).join('')}
+            `);
+        } else if (currentPage === 'parents' || currentPage === 'teens') {
+            const pg = currentPage === 'parents' ? d.parentsPage : d.teensPage;
+            html = block(currentPage === 'parents' ? 'Родителям' : 'Подросткам', `
+                <p class="pv-eyebrow">${esc(pg.eyebrow || '')}</p>
+                <h2 class="pv-title">${esc(pg.title || '')}</h2>
+                <p class="pv-text">${esc(pg.text || '')}</p>
+                <h3 class="pv-h3">${esc(pg.cardsTitle || '')}</h3>
+                <div class="pv-grid">${(pg.cards || []).map(c => `<div class="pv-card"><h4 class="pv-card__title">${esc(c.title)}</h4><p class="pv-card__text">${esc(c.text)}</p></div>`).join('')}</div>
+                <h3 class="pv-h3">${esc(pg.listTitle || '')}</h3>
+                <ul class="pv-list">${(pg.list || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
             `);
         }
 

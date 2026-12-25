@@ -31,7 +31,7 @@
                 d.hero, d.about, d.audience?.items, d.guarantees?.items,
                 d.directions, d.services, d.process, d.result, d.faq,
                 d.quiz, d.reviewsPage, d.journalPage, d.documentsPage,
-                d.aboutPage, d.contact, d.site, d.marquee, d.seo
+                d.aboutPage, d.parentsPage, d.teensPage, d.contact, d.site, d.marquee, d.seo
             ]);
         } catch (e) { return String(Math.random()); }
     };
@@ -115,7 +115,7 @@
         const cards = root.querySelector('.cards');
         if (cards) cards.innerHTML = (d.audience?.items || []).map((it, i) => `
             <div class="card reveal ${i ? 'reveal--delay-' + i : ''}">
-                <span class="card__icon">${ICON[audienceIcons[i % audienceIcons.length]]}</span>
+                <span class="card__icon" aria-hidden="true">${ICON[audienceIcons[i % audienceIcons.length]]}</span>
                 <h3 class="card__title">${esc(it.title)}</h3>
                 <p class="card__text">${esc(it.text)}</p>
             </div>
@@ -130,7 +130,7 @@
         const cards = root.querySelector('.cards');
         if (cards) cards.innerHTML = (d.guarantees?.items || []).map((it, i) => `
             <div class="card reveal ${i ? 'reveal--delay-' + i : ''}">
-                <span class="card__icon">${ICON[guaranteeIcons[i % guaranteeIcons.length]]}</span>
+                <span class="card__icon" aria-hidden="true">${ICON[guaranteeIcons[i % guaranteeIcons.length]]}</span>
                 <h3 class="card__title">${esc(it.title)}</h3>
                 <p class="card__text">${esc(it.text)}</p>
             </div>
@@ -145,7 +145,7 @@
         const cards = $('#directions .cards');
         if (cards) cards.innerHTML = (d.directions?.items || []).map((it, i) => `
             <article class="card card--direction reveal ${i ? 'reveal--delay-' + i : ''}">
-                <span class="card__step">0${i + 1}</span>
+                <span class="card__step" aria-hidden="true">0${i + 1}</span>
                 ${it.for ? `<span class="card__for">${esc(it.for)}</span>` : ''}
                 <h3 class="card__title">${esc(it.title)}</h3>
                 <p class="card__text">${esc(it.text)}</p>
@@ -162,7 +162,7 @@
         if (grid) grid.innerHTML = (d.services?.items || []).map((it, i) => `
             <article class="service reveal ${i ? 'reveal--delay-' + i : ''}">
                 <div class="service__top">
-                    <span class="service__icon">${ICON[serviceIcons[i % serviceIcons.length]]}</span>
+                    <span class="service__icon" aria-hidden="true">${ICON[serviceIcons[i % serviceIcons.length]]}</span>
                     <span class="service__tag">${esc(it.tag)}</span>
                 </div>
                 <h3 class="service__title">${esc(it.title)}</h3>
@@ -221,7 +221,7 @@
         set('#faq .section__title', d.faq?.title || '');
         list.innerHTML = (d.faq?.items || []).map((item, i) => `
             <div class="faq__item">
-                <button class="faq__question" aria-expanded="false" aria-controls="faq-answer-${i}">
+                <button type="button" class="faq__question" aria-expanded="false" aria-controls="faq-answer-${i}">
                     <span>${esc(item.q)}</span>
                     <span class="faq__icon" aria-hidden="true"></span>
                 </button>
@@ -270,7 +270,7 @@
         const valuesGrid = document.querySelector('[data-values] .cards');
         if (valuesGrid) valuesGrid.innerHTML = (p.values || []).map((v, i) => `
             <div class="card reveal ${i ? 'reveal--delay-' + i : ''}">
-                <span class="card__icon">${ICON[['adult', 'list', 'route'][i % 3]]}</span>
+                <span class="card__icon" aria-hidden="true">${ICON[['adult', 'list', 'route'][i % 3]]}</span>
                 <h3 class="card__title">${esc(v.title)}</h3>
                 <p class="card__text">${esc(v.text)}</p>
             </div>
@@ -385,7 +385,7 @@
             const reqGrid = reqSection.querySelector('.cards');
             if (reqGrid) reqGrid.innerHTML = (p.requisites || []).map((r, i) => `
                 <div class="card card--info reveal ${i ? 'reveal--delay-' + i : ''}">
-                    <span class="card__icon">${ICON[['spark', 'list', 'route'][i % 3]]}</span>
+                    <span class="card__icon" aria-hidden="true">${ICON[['spark', 'list', 'route'][i % 3]]}</span>
                     <h3 class="card__title">${esc(r.title)}</h3>
                     <p class="card__text">${esc(r.text)}</p>
                 </div>
@@ -393,8 +393,32 @@
         }
     };
 
+    // ========== СТРАНИЦЫ «РОДИТЕЛЯМ» И «ПОДРОСТКАМ» ==========
+    const SUB_ICONS = ['spark', 'route', 'list', 'adult', 'teen', 'fire'];
+    const renderSubPage = (d) => {
+        let cfg = null;
+        if (document.body.classList.contains('page-parents')) cfg = d.parentsPage;
+        else if (document.body.classList.contains('page-teens')) cfg = d.teensPage;
+        if (!cfg) return;
+        set('.page-hero .section__eyebrow', cfg.eyebrow || '');
+        set('.page-hero__title', cfg.title || '');
+        set('.page-hero__text', cfg.text || '');
+        set('[data-sub-cards-title]', cfg.cardsTitle || '');
+        const cards = $('[data-sub-cards]');
+        if (cards) cards.innerHTML = (cfg.cards || []).map((it, i) => `
+            <article class="card reveal ${i ? 'reveal--delay-' + i : ''}">
+                <span class="card__icon" aria-hidden="true">${ICON[SUB_ICONS[i % SUB_ICONS.length]]}</span>
+                <h3 class="card__title">${esc(it.title)}</h3>
+                <p class="card__text">${esc(it.text)}</p>
+            </article>
+        `).join('');
+        set('[data-sub-list-title]', cfg.listTitle || '');
+        const list = $('[data-sub-list]');
+        if (list) list.innerHTML = (cfg.list || []).map(x => `<li>${esc(x)}</li>`).join('');
+    };
+
     // ========== ГЛАВНЫЙ РЕНДЕР ==========
-    const PAGE_KEY_BY_FILE = { '': 'index', 'index.html': 'index', 'about.html': 'about', 'journal.html': 'journal', 'reviews.html': 'reviews', 'documents.html': 'documents' };
+    const PAGE_KEY_BY_FILE = { '': 'index', 'index.html': 'index', 'about.html': 'about', 'journal.html': 'journal', 'reviews.html': 'reviews', 'documents.html': 'documents', 'parents.html': 'parents', 'teens.html': 'teens' };
     const upsertMeta = (attr, key, content) => {
         if (!content && content !== '') return;
         let el = document.head.querySelector(`meta[${attr}="${key}"]`);
@@ -452,6 +476,7 @@
         renderJournalPage(d);
         renderReviewsPage(d);
         renderDocumentsPage(d);
+        renderSubPage(d);
         if (window.ObrazQuiz && window.ObrazQuiz.render) window.ObrazQuiz.render(d);
     };
 
