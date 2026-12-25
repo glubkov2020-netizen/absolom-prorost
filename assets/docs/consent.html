@@ -3,182 +3,193 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Согласие на обработку персональных данных</title>
-    <style>
-        :root {
-            --bg: #F7F5F2;
-            --bg-accent1: #EAF2EF;
-            --bg-accent2: #F3EDE6;
-            --text: #2D3E40;
-            --heading: #1F3A3D;
-            --muted: #5C6B6E;
-            --accent: #7BA8A0;
-            --accent-soft: #D6E6E1;
-            --card: rgba(255, 255, 255, 0.72);
-            --card-border: #E3DED7;
-            --radius: 16px;
-            --shadow: 0 10px 30px -18px rgba(31, 58, 61, 0.35);
-        }
-
-        * { box-sizing: border-box; }
-
-        html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
-
-        body {
-            font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
-            max-width: 760px;
-            margin: 0 auto;
-            padding: 32px 24px 56px;
-            color: var(--text);
-            line-height: 1.7;
-            background:
-                radial-gradient(1200px 600px at 100% -10%, var(--bg-accent1), transparent 60%),
-                radial-gradient(900px 500px at -10% 110%, var(--bg-accent2), transparent 55%),
-                var(--bg);
-            background-attachment: fixed;
-            min-height: 100vh;
-            -webkit-font-smoothing: antialiased;
-            animation: pageIn 0.7s ease both;
-        }
-
-        @keyframes pageIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to   { opacity: 1; transform: translateY(0); }
-        }
-
-        h1 {
-            font-size: 26px;
-            color: var(--heading);
-            margin: 0 0 20px;
-            line-height: 1.3;
-            position: relative;
-            padding-bottom: 14px;
-            letter-spacing: -0.01em;
-        }
-
-        h1::after {
-            content: "";
-            position: absolute;
-            left: 0;
-            bottom: 0;
-            height: 3px;
-            width: 64px;
-            border-radius: 3px;
-            background: linear-gradient(90deg, var(--accent), var(--accent-soft));
-            background-size: 200% 100%;
-            animation: shimmer 4s linear infinite;
-        }
-
-        @keyframes shimmer {
-            0%   { background-position: 0% 0; }
-            100% { background-position: 200% 0; }
-        }
-
-        h2 {
-            font-size: 18px;
-            color: var(--heading);
-            margin: 28px 0 8px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        h2::before {
-            content: "";
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: var(--accent);
-            box-shadow: 0 0 0 0 rgba(123, 168, 160, 0.5);
-            animation: pulse 2.4s ease-out infinite;
-            flex: 0 0 auto;
-        }
-
-        @keyframes pulse {
-            0%   { box-shadow: 0 0 0 0 rgba(123, 168, 160, 0.5); }
-            70%  { box-shadow: 0 0 0 10px rgba(123, 168, 160, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(123, 168, 160, 0); }
-        }
-
-        p, li { font-size: 15px; }
-
-        p { margin: 0 0 10px; }
-
-        .note {
-            position: relative;
-            background: var(--card);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
-            border: 1px solid var(--card-border);
-            border-radius: var(--radius);
-            padding: 16px 16px 16px 44px;
-            font-size: 14px;
-            color: var(--muted);
-            box-shadow: var(--shadow);
-            overflow: hidden;
-            transition: transform 0.35s ease, box-shadow 0.35s ease;
-            animation: rise 0.6s 0.1s ease both;
-        }
-
-        .note::before {
-            content: "";
-            position: absolute;
-            left: 18px;
-            top: 22px;
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: var(--accent);
-            box-shadow: 0 0 0 0 rgba(123, 168, 160, 0.55);
-            animation: pulse 2.4s ease-out infinite;
-        }
-
-        .note:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 18px 40px -22px rgba(31, 58, 61, 0.45);
-        }
-
-        @keyframes rise {
-            from { opacity: 0; transform: translateY(12px); }
-            to   { opacity: 1; transform: translateY(0); }
-        }
-
-        body > p, body > h2 { animation: rise 0.6s ease both; }
-        body > p:nth-of-type(2) { animation-delay: 0.15s; }
-        body > h2:nth-of-type(1) { animation-delay: 0.2s; }
-        body > p:nth-of-type(3) { animation-delay: 0.25s; }
-        body > h2:nth-of-type(2) { animation-delay: 0.3s; }
-        body > p:nth-of-type(4) { animation-delay: 0.35s; }
-        body > h2:nth-of-type(3) { animation-delay: 0.4s; }
-        body > p:nth-of-type(5) { animation-delay: 0.45s; }
-
-        @media (max-width: 520px) {
-            body { padding: 24px 18px 48px; }
-            h1 { font-size: 22px; }
-            h2 { font-size: 16px; margin-top: 24px; }
-            p, li { font-size: 14.5px; }
-            .note { padding: 14px 14px 14px 40px; font-size: 13.5px; }
-            .note::before { left: 16px; top: 20px; }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            *, *::before, *::after {
-                animation: none !important;
-                transition: none !important;
-                scroll-behavior: auto !important;
-            }
-        }
-    </style>
+    <title>Согласие на обработку персональных данных — Абсолем ПроРост</title>
+    <meta name="description" content="Текст согласия, которое вы даёте при отправке формы, записи на консультацию или обращении через мессенджер. Здесь же — простые пояснения, как оно работает.">
+    <meta name="theme-color" content="#F28C28">
+    <link rel="icon" href="../images/favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="docs.css?v=2">
 </head>
 <body>
-    <h1>Согласие на обработку персональных данных</h1>
-    <p class="note">Документ носит информационный характер. Актуальная редакция предоставляется по запросу.</p>
-    <p>Отправляя форму на сайте, пользователь подтверждает согласие на обработку указанных им персональных данных в целях обратной связи.</p>
-    <h2>Состав данных</h2>
-    <p>Имя, контакт для связи, текст запроса.</p>
-    <h2>Срок действия согласия</h2>
-    <p>До момента отзыва согласия пользователем.</p>
-    <h2>Отзыв согласия</h2>
-    <p>Отозвать согласие можно, написав на контактный e-mail, указанный на сайте.</p>
+    <header class="doc-topbar">
+        <div class="doc-topbar__inner">
+            <a class="doc-brand" href="../../index.html" target="_top" aria-label="Абсолем ПроРост — на главную">
+                <img src="../images/logo.png" alt="Абсолем ПроРост" width="93" height="46">
+            </a>
+            <nav class="doc-topbar__nav" aria-label="Навигация по документам">
+                <a class="doc-back" href="../../documents.html" target="_top">← Все документы</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="doc-main">
+        <div class="doc-hero">
+            <div class="doc-hero__badges">
+                <span class="doc-kicker">Правовая информация</span>
+                <span class="doc-chip">Редакция от 25 декабря 2026 г.</span>
+                <span class="doc-chip">Документ 2 из 7</span>
+            </div>
+            <h1>Согласие на обработку персональных данных</h1>
+            <p class="doc-lead">Текст согласия, которое вы даёте при отправке формы, записи на консультацию или обращении через мессенджер. Здесь же — простые пояснения, как оно работает.</p>
+            <div class="doc-hero__line"></div>
+        </div>
+
+        <div class="doc-layout">
+            <aside class="doc-aside">
+                <nav class="doc-toc" aria-label="Содержание документа">
+                    <p class="doc-toc__title">Содержание</p>
+                    <ol>
+                        <li><a href="#text">1. Текст согласия</a></li>
+                        <li><a href="#data">2. Перечень персональных данных</a></li>
+                        <li><a href="#purposes">3. Цели обработки</a></li>
+                        <li><a href="#actions">4. Действия с данными и способы обработки</a></li>
+                        <li><a href="#term">5. Срок действия согласия</a></li>
+                        <li><a href="#withdraw">6. Как отозвать согласие</a></li>
+                        <li><a href="#confirm">7. Подтверждения субъекта</a></li>
+                        <li><a href="#minors">8. Согласие для несовершеннолетних</a></li>
+                        <li><a href="#reviews">9. Отдельное согласие для отзывов</a></li>
+                        <li><a href="#details">10. Реквизиты для заполнения</a></li>
+                    </ol>
+                </nav>
+            </aside>
+
+            <article class="doc-article">
+<div class="doc-callout doc-callout--info">
+                        <p><strong>Коротко.</strong> Согласие должно быть конкретным, предметным, информированным и сознательным (ст. 9 152-ФЗ). Если вы оставляете заявку на сайте, нажимая кнопку отправки, вы соглашаетесь на обработку указанных вами данных для связи и организации консультации. Согласие можно отозвать письмом на e-mail.</p>
+                    </div>
+                <section id="text">
+                    <h2>1. Текст согласия</h2>
+
+                    <div class="doc-callout doc-callout--violet">
+                        <p>Я, ____________________________________________ (фамилия, имя, отчество — при наличии), контакт: ____________________________________ (телефон, e-mail, ник в мессенджере), действуя свободно, своей волей и в своём интересе, в соответствии со ст. 9 Федерального закона от 27.07.2006 № 152-ФЗ «О персональных данных» даю конкретное, предметное, информированное, сознательное и однозначное согласие оператору «Абсолем ПроРост» (далее — Оператор, e-mail: hello@example.com) на обработку моих персональных данных на условиях, изложенных ниже.</p>
+                    </div>
+                    <p>Настоящее согласие даётся при отправке формы на сайте, записи на консультацию, направлении сообщения на e-mail или в мессенджер, а также при заключении договора на оказание информационно-консультационных услуг.</p>
+                
+                </section>
+
+                <section id="data">
+                    <h2>2. Перечень персональных данных</h2>
+
+                    <ul>
+                        <li>фамилия, имя, отчество (если указаны);</li>
+                        <li>номер телефона, адрес электронной почты, ник в мессенджере;</li>
+                        <li>роль в обращении: родитель, законный представитель, подросток, студент, взрослый клиент;</li>
+                        <li>сведения, добровольно указанные в тексте запроса: возраст, класс обучения, интересы, цель обращения, пожелания по формату и времени консультации;</li>
+                        <li>сведения о заказанных и оказанных услугах, история переписки по обращению;</li>
+                        <li>технические данные, необходимые для обработки обращения: дата и время, канал обращения.</li>
+                    </ul>
+                
+                </section>
+
+                <section id="purposes">
+                    <h2>3. Цели обработки</h2>
+
+                    <ul>
+                        <li>обратная связь по обращению, уточнение запроса и согласование условий консультации;</li>
+                        <li>заключение и исполнение договора на оказание информационно-консультационных услуг (запись, перенос встреч, направление материалов и документов);</li>
+                        <li>ведение учёта обращений и качества обслуживания;</li>
+                        <li>направление информационных сообщений, непосредственно связанных с обращением или договором;</li>
+                        <li>исполнение обязанностей, предусмотренных законодательством РФ.</li>
+                    </ul>
+                    <p>Для рекламных и маркетинговых рассылок, не связанных с вашим обращением, требуется отдельное согласие.</p>
+                
+                </section>
+
+                <section id="actions">
+                    <h2>4. Действия с данными и способы обработки</h2>
+
+                    <p>Я согласен(на) на совершение Оператором следующих действий с персональными данными: <strong>сбор, запись, систематизация, накопление, хранение, уточнение (обновление, изменение), извлечение, использование, передача (предоставление, доступ), обезличивание, блокирование, удаление, уничтожение</strong>.</p>
+                    <p>Обработка осуществляется смешанным способом (с использованием средств автоматизации и без них), в том числе через сайт, электронную почту, мессенджеры и локальные файлы.</p>
+                    <p>Передача данных третьим лицам допускается только в объёме, необходимом для оказания услуг и работы сайта, на условиях конфиденциальности, а также в случаях, прямо предусмотренных законом. Подробнее — в <a href="privacy.html">Политике обработки персональных данных</a>.</p>
+                
+                </section>
+
+                <section id="term">
+                    <h2>5. Срок действия согласия</h2>
+
+                    <p>Согласие действует с момента его предоставления до достижения целей обработки либо до момента его отзыва субъектом, если иное не предусмотрено договором или законодательством РФ.</p>
+                    <p>Если между нами заключён договор, обработка данных, необходимых для исполнения договора и исполнения требований закона (в том числе налогового учёта), может продолжаться в течение сроков, установленных законом, независимо от отзыва согласия.</p>
+                
+                </section>
+
+                <section id="withdraw">
+                    <h2>6. Как отозвать согласие</h2>
+
+                    <p>Согласие может быть отозвано в любой момент путём направления письменного уведомления на адрес <a href="mailto:hello@example.com">hello@example.com</a> с темой «Отзыв согласия».</p>
+                    <p>В уведомлении желательно указать имя и контакт, с которого вы обращались, чтобы мы могли корректно идентифицировать запись. Оператор прекращает обработку и уничтожает данные в течение <strong>30 дней</strong> с даты получения отзыва, кроме случаев, предусмотренных ч. 5 ст. 21 152-ФЗ (например, если обработка необходима для исполнения договора или обязанностей по закону).</p>
+                    <p>Отзыв согласия не влияет на законность обработки, совершённой до его получения.</p>
+                
+                </section>
+
+                <section id="confirm">
+                    <h2>7. Подтверждения субъекта</h2>
+
+                    <p>Подписывая или направляя согласие (в том числе путём нажатия кнопки отправки формы), субъект подтверждает, что:</p>
+                    <ul>
+                        <li>действует от своего имени и в своих интересах либо является законным представителем несовершеннолетнего;</li>
+                        <li>ознакомился с <a href="privacy.html">Политикой обработки персональных данных</a> и понимает свои права;</li>
+                        <li>указанные им данные являются достоверными и относятся к нему (или к лицу, законным представителем которого он является);</li>
+                        <li>вправе в любой момент отозвать настоящее согласие в порядке, указанном выше.</li>
+                    </ul>
+                
+                </section>
+
+                <section id="minors">
+                    <h2>8. Согласие для несовершеннолетних</h2>
+
+                    <p>В отношении детей и подростков, не достигших 18 лет, согласие на обработку персональных данных даёт родитель или иной законный представитель. Законный представитель подтверждает свои полномочия и сообщает Оператору необходимые для записи сведения.</p>
+                    <p>Если консультация проходит с участием подростка, Оператор обрабатывает данные подростка в объёме, необходимом для оказания услуги, на основании согласия законного представителя.</p>
+                
+                </section>
+
+                <section id="reviews">
+                    <h2>9. Отдельное согласие для отзывов</h2>
+
+                    <p>Отправка отзыва через форму на сайте и его последующая публикация требуют отдельного согласия — оно оформлено в документе <a href="consent-review.html">«Согласие на публикацию отзыва»</a>. Публикация осуществляется только после модерации и подтверждения согласия автора.</p>
+                
+                </section>
+
+                <section id="details">
+                    <h2>10. Реквизиты для заполнения</h2>
+
+                    <p>Для оформления согласия в бумажном или электронном виде используйте следующие поля:</p>
+                    <div class="doc-grid">
+                        <div class="doc-fact"><span>Субъект</span><strong>ФИО (при наличии), дата рождения</strong></div>
+                        <div class="doc-fact"><span>Контакт</span><strong>Телефон, e-mail или ник в мессенджере</strong></div>
+                        <div class="doc-fact"><span>Оператор</span><strong>«Абсолем ПроРост», hello@example.com</strong></div>
+                        <div class="doc-fact"><span>Дата и подпись</span><strong>Дата оформления, подпись или электронное подтверждение</strong></div>
+                    </div>
+                
+                </section>
+
+                <div class="doc-footer-note">
+                    <strong>Редакция от 25 декабря 2026 г..</strong> Документ подготовлен с учётом Федерального закона от 27.07.2006 № 152-ФЗ «О персональных данных», Федерального закона от 27.07.2006 № 149-ФЗ «Об информации, информационных технологиях и о защите информации», Закона РФ от 07.02.1992 № 2300-1 «О защите прав потребителей» и Гражданского кодекса РФ. Текст носит информационно-правовой характер и не является юридическим заключением: перед публикацией рекомендуется согласование с практикующим юристом и заполнение фактических реквизитов исполнителя.
+                </div>
+
+                <div class="doc-related">
+                    <p class="doc-related__title">Другие документы</p>
+                    <div class="doc-related__list">
+                        <a href="privacy.html">Политика конфиденциальности</a>
+                        <a href="consent-review.html">Согласие на публикацию отзыва</a>
+                        <a href="terms.html">Пользовательское соглашение</a>
+                        <a href="offer.html">Договор-оферта</a>
+                        <a href="cookie.html">Политика cookie</a>
+                        <a href="requisites.html">Реквизиты</a>
+                    </div>
+                </div>
+            </article>
+        </div>
+    </main>
+
+    <footer class="doc-footer">
+        <div class="doc-footer__inner">
+            <span>© 2026 Абсолем ПроРост · Карьерное консультирование и профориентация</span>
+            <span><a href="../../documents.html" target="_top">Все документы</a> · <a href="../../index.html" target="_top">На главную</a></span>
+        </div>
+    </footer>
+
+    <script defer src="docs.js?v=1"></script>
 </body>
 </html>

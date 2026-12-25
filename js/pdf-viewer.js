@@ -6,7 +6,7 @@
                 <p class="modal__eyebrow">Документ</p>
                 <h2 class="modal__title" id="pdfTitle">Просмотр</h2>
                 <div style="margin-top:16px;border-radius:16px;overflow:hidden;border:1px solid var(--color-border);min-height:60vh;background:var(--color-bg);">
-                    <iframe id="pdfFrame" src="" title="Документ" loading="lazy" style="width:100%;height:60vh;border:0;display:block;"></iframe>
+                    <iframe id="pdfFrame" src="" title="Документ" loading="lazy" style="width:100%;height:68vh;border:0;display:block;"></iframe>
                 </div>
                 <div style="margin-top:16px;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;">
                     <a id="pdfDownload" href="#" target="_blank" rel="noopener" class="btn btn--ghost">Открыть в новой вкладке</a>

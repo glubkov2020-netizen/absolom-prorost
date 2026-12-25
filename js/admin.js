@@ -84,6 +84,7 @@
     let adminData = null;
     let hasChanges = false;
     let previewTimer = null;
+    const editorScroll = {};
 
     const loginModal = document.getElementById('loginModal');
     const adminModal = document.getElementById('adminModal');
@@ -171,6 +172,7 @@
         });
 
         pageSelect.addEventListener('change', (e) => {
+            Object.keys(editorScroll).forEach(k => delete editorScroll[k]);
             currentPage = e.target.value;
             currentSection = currentPage === 'index' ? 'hero' : currentPage;
             updateUI();
@@ -185,7 +187,7 @@
             window.ObrazStore.save(adminData);
             hasChanges = false;
             updateStatus();
-            updateUI();
+            schedulePreview(40);
             window.ObrazToast && window.ObrazToast.show('Изменения сохранены');
         });
 
@@ -297,12 +299,16 @@
     };
 
     const updateStatus = () => {
-        statusBadge.style.display = hasChanges ? 'inline-block' : 'none';
+        const next = hasChanges ? 'inline-block' : 'none';
+        if (statusBadge.style.display !== next) statusBadge.style.display = next;
     };
 
-    const schedulePreview = (delay = 140) => {
+    const schedulePreview = (delay = 220) => {
         if (previewTimer) clearTimeout(previewTimer);
-        previewTimer = setTimeout(() => { previewTimer = null; renderPreview(); }, delay);
+        previewTimer = setTimeout(() => {
+            previewTimer = null;
+            renderPreview();
+        }, delay);
     };
 
     const updateUI = () => {
@@ -705,8 +711,11 @@
 
         formContainer.querySelectorAll('.admin-tab').forEach(btn => {
             btn.addEventListener('click', () => {
+                editorScroll[currentSection] = formContainer.scrollTop;
                 currentSection = btn.dataset.section;
-                updateUI();
+                renderEditor();
+                formContainer.scrollTop = editorScroll[currentSection] || 0;
+                schedulePreview(40);
             });
         });
 

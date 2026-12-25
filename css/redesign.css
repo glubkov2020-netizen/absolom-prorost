@@ -1740,3 +1740,17 @@ img { background: var(--color-bg-alt); }
 @media (prefers-reduced-motion: reduce) {
     .quiz-card, .quiz-result, .form__success { animation: none; }
 }
+
+/* Просмотр документов в модальном окне */
+#pdfModal .modal__panel {
+    max-width: min(980px, calc(100vw - 28px));
+    width: 100%;
+    padding: clamp(18px, 3vw, 30px);
+}
+#pdfModal .modal__title { margin-bottom: 8px; }
+#pdfModal iframe { height: min(68vh, 760px); }
+@media (max-width: 768px) {
+    #pdfModal { padding: 8px; }
+    #pdfModal .modal__panel { padding: 18px 12px 14px; max-height: 94vh; }
+    #pdfModal iframe { height: 66vh; }
+}

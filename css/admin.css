@@ -417,3 +417,20 @@
     .admin-editor__title { width: 100%; }
     .admin-editor__actions { width: 100%; }
 }
+
+/* =========================================
+   8. ПРОИЗВОДИТЕЛЬНОСТЬ РЕДАКТОРА
+   ========================================= */
+.admin-split-modal {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: rgba(15, 19, 38, .86);
+}
+.admin-editor__body,
+.admin-preview__body {
+    overscroll-behavior: contain;
+}
+.admin-preview__body { contain: layout style; }
+.admin-card-item { contain: layout style; }
+.admin-fields .form__input { transition: border-color .15s ease, box-shadow .15s ease; }
+.admin-tab { transition: background .15s ease, color .15s ease; }
