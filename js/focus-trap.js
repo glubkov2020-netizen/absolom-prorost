@@ -32,20 +32,35 @@
             if (el.classList.contains('is-open')) {
                 if (!el.dataset.prevFocus) {
                     lastFocus = document.activeElement;
+                    el.dataset.prevFocus = '1';
                     setTimeout(() => {
                         const first = el.querySelector(FOCUSABLE);
-                        if (first) first.focus();
+                        if (first && !el.querySelector(':focus')) first.focus();
                     }, 50);
                 }
-            } else if (el.dataset.prevFocus && lastFocus && lastFocus.focus) {
-                try { lastFocus.focus(); } catch (_) {}
+            } else if (el.dataset.prevFocus) {
+                delete el.dataset.prevFocus;
+                if (lastFocus && lastFocus.focus) {
+                    try { lastFocus.focus(); } catch (_) {}
+                }
             }
         });
     });
-    document.addEventListener('DOMContentLoaded', () => {
-        watched.forEach(id => {
-            const el = document.getElementById(id);
-            if (el) observer.observe(el, { attributes: true, attributeFilter: ['class'] });
-        });
-    });
+    // Модалки админки и поиска создаются лениво, поэтому следим и за новыми узлами
+    const observed = new WeakSet();
+    const watch = (id) => {
+        const el = document.getElementById(id);
+        if (el && !observed.has(el)) {
+            observed.add(el);
+            observer.observe(el, { attributes: true, attributeFilter: ['class'] });
+        }
+    };
+    const watchAll = () => watched.forEach(watch);
+    const start = () => {
+        watchAll();
+        const mo = new MutationObserver(watchAll);
+        mo.observe(document.body, { childList: true });
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+    else start();
 })();

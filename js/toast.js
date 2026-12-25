@@ -35,5 +35,6 @@
     };
 
     window.ObrazToast = { show };
-    document.addEventListener('DOMContentLoaded', patchSave);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', patchSave);
+    else patchSave();
 })();

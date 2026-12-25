@@ -57,9 +57,8 @@
                 if (m && m.id) {
                     m.classList.remove('is-open');
                     m.setAttribute('aria-hidden', 'true');
-                    if (m.id === 'pdfModal') {
-                        const f = document.getElementById('pdfFrame');
-                        if (f) f.src = '';
+                    if (m.id === 'pdfModal' && window.ObrazPdf && window.ObrazPdf.close) {
+                        window.ObrazPdf.close();
                     }
                     document.body.style.overflow = '';
                 }

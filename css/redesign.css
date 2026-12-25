@@ -111,11 +111,11 @@ body {
    ШАПКА
    ========================================================= */
 .header {
-    background: rgba(255, 251, 247, .78);
+    background: rgba(255, 251, 247, .96);
     border-bottom: 1px solid rgba(27, 31, 59, .06);
 }
 .header.is-scrolled {
-    background: rgba(255, 251, 247, .95);
+    background: rgba(255, 251, 247, .98);
     border-bottom-color: var(--color-border);
     box-shadow: 0 10px 30px -22px rgba(27, 31, 59, .45);
 }
@@ -469,11 +469,9 @@ html .btn.btn--accent:hover,
     gap: 8px;
     padding: 8px 14px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, .92);
+    background: rgba(255, 255, 255, .96);
     border: 1px solid rgba(255, 255, 255, .8);
     box-shadow: 0 12px 24px -14px rgba(27, 31, 59, .5);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
     font-size: 12.5px;
     font-weight: 700;
     color: #1B1F3B;
@@ -1683,7 +1681,7 @@ html .btn.btn--accent:hover,
    ТЁМНАЯ ТЕМА — точечные правки
    ========================================================= */
 [data-theme="dark"] .header {
-    background: rgba(14, 18, 38, .82);
+    background: rgba(14, 18, 38, .96);
     border-bottom-color: rgba(255, 255, 255, .06);
 }
 [data-theme="dark"] .header.is-scrolled {
@@ -1748,9 +1746,9 @@ img { background: var(--color-bg-alt); }
     padding: clamp(18px, 3vw, 30px);
 }
 #pdfModal .modal__title { margin-bottom: 8px; }
-#pdfModal iframe { height: min(68vh, 760px); }
+#pdfModal .doc-viewer { height: min(68vh, 760px); }
 @media (max-width: 768px) {
     #pdfModal { padding: 8px; }
     #pdfModal .modal__panel { padding: 18px 12px 14px; max-height: 94vh; }
-    #pdfModal iframe { height: 66vh; }
+    #pdfModal .doc-viewer { height: 66vh; }
 }

@@ -504,11 +504,13 @@
         btn.addEventListener('click', (e) => { e.preventDefault(); open(); });
     };
 
-    document.addEventListener('DOMContentLoaded', () => {
+    const init = () => {
         mount();
         bindTrigger();
         restoreFlash();
-    });
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
 
     window.ObrazSearch = {
         open, close, search,

@@ -5,14 +5,12 @@
     position: sticky;
     top: 0;
     z-index: 100;
-    background: rgba(255, 255, 255, 0.82);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    background: rgba(255, 255, 255, 0.96);
     border-bottom: 1px solid transparent;
     transition: border-color 0.45s ease, background 0.45s ease, box-shadow 0.45s ease;
 }
 .header.is-scrolled {
-    background: rgba(255, 255, 255, 0.95);
+    background: rgba(255, 255, 255, 0.98);
     border-bottom-color: var(--color-border);
     box-shadow: 0 6px 24px rgba(30,42,90,0.05);
 }
