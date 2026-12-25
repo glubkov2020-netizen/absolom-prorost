@@ -3,9 +3,12 @@
     // Иначе при активной сессии она открывалась бы вложенно внутри собственного предпросмотра.
     if (window.self !== window.top || new URLSearchParams(location.search).has('preview')) return;
 
-    const USER = 'admin';
-    const PASS = 'obraz2025';
-    const SESSION_KEY = 'obraz_admin_session';
+    // Пароля в коде больше нет: вход по PIN-коду, хэш которого хранится только в браузере владельца
+    const PIN_KEY = 'obraz_admin_pin_v1';
+    const SESSION_KEY = 'obraz_admin_session_v2';
+    const LEGACY_SESSION_KEY = 'obraz_admin_session';
+    const HIDE_TRIGGER_KEY = 'obraz_admin_hide_trigger';
+    const HISTORY_KEY = 'obraz_admin_history_v1';
     const DRAFT_KEY = 'obraz_admin_draft_v3';
     const PUB_CFG_KEY = 'obraz_publish_config_v1';
     const LEGACY_MIGRATED = 'obraz_legacy_migrated_v1';
@@ -21,16 +24,107 @@
         delete out._note;
         return out;
     };
+    const genSalt = () => {
+        const a = new Uint8Array(16);
+        if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(a);
+        else for (let i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 256);
+        return Array.from(a).map(b => b.toString(16).padStart(2, '0')).join('');
+    };
+    const hashPin = async (pin, salt) => {
+        const data = new TextEncoder().encode(salt + ':' + pin);
+        if (window.crypto && crypto.subtle && crypto.subtle.digest) {
+            const buf = await crypto.subtle.digest('SHA-256', data);
+            return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+        let h = 2166136261;
+        for (let i = 0; i < data.length; i++) { h ^= data[i]; h = Math.imul(h, 16777619); }
+        return 'fnv' + (h >>> 0).toString(16);
+    };
+    const readPin = () => {
+        try { return JSON.parse(localStorage.getItem(PIN_KEY) || 'null'); } catch (e) { return null; }
+    };
+    const hasPin = () => !!readPin();
+    const savePin = async (pin) => {
+        const salt = genSalt();
+        const hash = await hashPin(pin, salt);
+        localStorage.setItem(PIN_KEY, JSON.stringify({ salt, hash, savedAt: Date.now() }));
+    };
+    const verifyPin = async (pin) => {
+        const st = readPin();
+        if (!st) return false;
+        return (await hashPin(pin, st.salt)) === st.hash;
+    };
+    const hasSession = () => {
+        try { return sessionStorage.getItem(SESSION_KEY) === 'true' || localStorage.getItem(SESSION_KEY) === 'true'; } catch (e) { return false; }
+    };
+    const setSession = (remember) => {
+        try {
+            sessionStorage.removeItem(SESSION_KEY);
+            localStorage.removeItem(SESSION_KEY);
+            (remember ? localStorage : sessionStorage).setItem(SESSION_KEY, 'true');
+        } catch (e) {}
+    };
+    const clearSession = () => {
+        try { sessionStorage.removeItem(SESSION_KEY); localStorage.removeItem(SESSION_KEY); } catch (e) {}
+    };
+    const readVersions = () => {
+        try {
+            const v = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+            return Array.isArray(v) ? v : [];
+        } catch (e) { return []; }
+    };
+    const writeVersions = (list) => {
+        try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 10))); } catch (e) {}
+    };
+    const pushVersion = (label) => {
+        if (!adminData) return;
+        try {
+            const list = readVersions();
+            const snap = JSON.stringify(stripMeta(adminData));
+            if (list.length && list[0].snap === snap) return;
+            list.unshift({ ts: Date.now(), label: label || 'Снимок', snap });
+            writeVersions(list);
+        } catch (e) {}
+    };
+
     const readDraft = () => {
         try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (e) { return null; }
     };
     const removeDraft = () => { try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} };
+    const TOKEN_KEY = 'obraz_publish_token_v1';
+    const readToken = () => {
+        try { return sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; }
+    };
+    const writeToken = (token, remember) => {
+        try {
+            sessionStorage.setItem(TOKEN_KEY, token || '');
+            if (remember) localStorage.setItem(TOKEN_KEY, token || '');
+            else localStorage.removeItem(TOKEN_KEY);
+        } catch (e) {}
+    };
     const readPubConfig = () => {
-        try { return Object.assign({}, DEFAULT_PUB, JSON.parse(localStorage.getItem(PUB_CFG_KEY) || '{}')); }
-        catch (e) { return Object.assign({}, DEFAULT_PUB); }
+        let stored = {};
+        try { stored = JSON.parse(localStorage.getItem(PUB_CFG_KEY) || '{}'); } catch (e) { stored = {}; }
+        const legacyToken = stored && stored.token ? String(stored.token) : '';
+        const cfg = Object.assign({}, DEFAULT_PUB, stored);
+        delete cfg.token;
+        if (legacyToken) {
+            stored.token = '';
+            try { localStorage.setItem(PUB_CFG_KEY, JSON.stringify(stored)); } catch (e) {}
+            writeToken(legacyToken, false);
+        }
+        cfg.token = readToken() || legacyToken;
+        try { cfg.rememberToken = localStorage.getItem(TOKEN_KEY) !== null; } catch (e) { cfg.rememberToken = false; }
+        return cfg;
     };
     const writePubConfig = (cfg) => {
-        try { localStorage.setItem(PUB_CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
+        const copy = Object.assign({}, cfg);
+        const token = copy.token || '';
+        const remember = !!copy.rememberToken;
+        delete copy.token;
+        delete copy.rememberToken;
+        try { localStorage.setItem(PUB_CFG_KEY, JSON.stringify(copy)); } catch (e) {}
+        writeToken(token, remember);
     };
     const b64Utf8 = (str) => {
         const bytes = new TextEncoder().encode(str);
@@ -68,11 +162,14 @@
                 <button class="modal__close" data-close="loginModal" aria-label="Закрыть">×</button>
                 <p class="modal__eyebrow">Служебный вход</p>
                 <h2 class="modal__title">Вход в админ-панель</h2>
-                <form class="modal__form" id="loginForm">
-                    <label class="form__label">Логин<input type="text" name="login" class="form__input" required value="admin"></label>
-                    <label class="form__label">Пароль<input type="password" name="password" class="form__input" required value="obraz2025"></label>
-                    <p class="modal__error" id="loginError">Неверный логин или пароль</p>
-                    <button type="submit" class="btn btn--primary btn--full">Войти</button>
+                <form class="modal__form" id="loginForm" autocomplete="off">
+                    <p class="admin-hint" id="loginHint" style="margin:0 0 4px;">Введите PIN-код, чтобы открыть админку.</p>
+                    <label class="form__label">PIN-код<input type="password" name="pin" id="adminPin" class="form__input" inputmode="numeric" minlength="4" maxlength="12" required placeholder="4–12 цифр"></label>
+                    <label class="form__label" id="pinRepeatWrap" style="display:none;">Повторите PIN-код<input type="password" name="pinRepeat" id="adminPinRepeat" class="form__input" inputmode="numeric" maxlength="12" placeholder="Ещё раз"></label>
+                    <label class="admin-check"><input type="checkbox" name="remember" id="adminRemember"> Запомнить меня на этом устройстве</label>
+                    <p class="modal__error" id="loginError">Неверный PIN-код</p>
+                    <button type="submit" class="btn btn--primary btn--full" id="loginSubmit">Войти</button>
+                    <p class="admin-hint" id="pinResetWrap" style="display:none;margin:0;">Забыли PIN? <button type="button" class="admin-link-btn" id="pinResetBtn">Сбросить и задать новый</button></p>
                 </form>
             </div>
         </div>
@@ -95,6 +192,8 @@
                             <option value="reviews">Отзывы</option>
                             <option value="documents">Документы</option>
                             <option value="requests">Заявки с сайта</option>
+                            <option value="seo">SEO и соцсети</option>
+                            <option value="media">Медиафайлы</option>
                             <option value="settings">Публикация и настройки</option>
                         </select>
                     </label>
@@ -105,6 +204,7 @@
                         <button class="btn btn--ghost admin-tool-btn" id="adminSaveBtn" title="Сохранить черновик в этом браузере (Ctrl/⌘ + S)">Сохранить черновик</button>
                         <button class="btn btn--primary admin-tool-btn admin-tool-btn--save" id="adminPublishBtn" title="Опубликовать изменения для всех посетителей">Опубликовать на сайте</button>
                         <button class="btn btn--ghost admin-icon-btn" id="adminClose" title="Закрыть админку (правки останутся в черновике)" aria-label="Закрыть">✕</button>
+                        <button class="btn btn--ghost admin-icon-btn" id="adminHelpBtn" title="Горячие клавиши и подсказки (?)" aria-label="Справка">?</button>
                         <button class="btn btn--ghost admin-tool-btn" id="adminLogout">Выйти</button>
                     </div>
                 </header>
@@ -117,16 +217,22 @@
                             </div>
                         </div>
                         <div class="admin-search-row" id="adminSearchRow">
-                            <input type="search" id="adminSearch" class="form__input" placeholder="Поиск по полям…" autocomplete="off">
+                            <input type="search" id="adminSearch" class="form__input" placeholder="Поиск по всем страницам и полям…" autocomplete="off">
                             <span id="adminSearchInfo" class="admin-search-info"></span>
                             <button type="button" class="btn btn--ghost admin-icon-btn" id="adminSearchClear" title="Очистить поиск" style="display:none;">×</button>
                         </div>
+                        <div class="admin-search-global" id="adminGlobalResults" hidden></div>
                         <div class="admin-editor__body" id="adminFormContainer"></div>
                     </div>
                     <div class="admin-preview">
                         <div class="admin-preview__head">
                             <div class="admin-preview__title">Предпросмотр</div>
                             <div class="admin-preview__actions">
+                                <div class="admin-width-switch" id="adminWidthSwitch" hidden>
+                                    <button type="button" class="admin-width-btn is-active" data-live-width="desktop" title="Как на компьютере">Компьютер</button>
+                                    <button type="button" class="admin-width-btn" data-live-width="tablet" title="Как на планшете">Планшет</button>
+                                    <button type="button" class="admin-width-btn" data-live-width="phone" title="Как на телефоне">Телефон</button>
+                                </div>
                                 <button class="btn btn--ghost admin-tool-btn" id="adminPreviewToggle">Превью</button>
                                 <button class="btn btn--ghost admin-tool-btn" id="adminLivePreviewBtn" title="Показать настоящую страницу сайта с вашими правками">Живой сайт</button>
                                 <button class="btn btn--ghost admin-tool-btn" id="adminOpenPage" title="Открыть страницу сайта в новой вкладке">Открыть страницу ↗</button>
@@ -139,7 +245,44 @@
         </div>
     `;
 
-    document.body.insertAdjacentHTML('beforeend', ui);
+    const helpModalHtml = `
+        <div class="modal" id="adminHelpModal" aria-hidden="true">
+            <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="adminHelpTitle">
+                <button class="modal__close" data-close="adminHelpModal" aria-label="Закрыть">×</button>
+                <p class="modal__eyebrow">Справка</p>
+                <h2 class="modal__title" id="adminHelpTitle">Как работать с админкой</h2>
+                <div class="admin-help">
+                    <p class="admin-hint">Главное: слева вы правите текст, справа видите результат. Изменения сохраняются в черновик этого браузера, а на сайте для всех посетителей они появляются только после кнопки <strong>«Опубликовать на сайте»</strong>.</p>
+                    <h3 class="admin-help__title">Горячие клавиши</h3>
+                    <ul class="admin-help__list">
+                        <li><kbd>Ctrl/⌘ + S</kbd> — сохранить черновик</li>
+                        <li><kbd>Ctrl/⌘ + Z</kbd> — отменить действие (вне поля ввода)</li>
+                        <li><kbd>Ctrl/⌘ + Shift + Z</kbd> — вернуть действие</li>
+                        <li><kbd>Ctrl/⌘ + Shift + P</kbd> — включить/выключить живой сайт</li>
+                        <li><kbd>?</kbd> — эта справка</li>
+                        <li><kbd>Esc</kbd> — закрыть окно или справку</li>
+                        <li><kbd>Ctrl + Shift + A</kbd> — открыть вход в админку с любой страницы</li>
+                    </ul>
+                    <h3 class="admin-help__title">Где что лежит</h3>
+                    <ul class="admin-help__list">
+                        <li><strong>Обзор</strong> — сводка, предупреждения, быстрый переход, история версий.</li>
+                        <li><strong>Главная / О себе / Журнал / Отзывы / Документы</strong> — правка контента страниц.</li>
+                        <li><strong>Заявки с сайта</strong> — CRM: статусы, заметки, экспорт.</li>
+                        <li><strong>Публикация и настройки</strong> — GitHub-токен, доставка заявок, медиа, SEO, данные.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>`;
+    const mediaModalHtml = `
+        <div class="modal" id="adminMediaModal" aria-hidden="true">
+            <div class="modal__panel modal__panel--wide" role="dialog" aria-modal="true" aria-labelledby="adminMediaTitle" style="max-width:820px;">
+                <button class="modal__close" data-close="adminMediaModal" aria-label="Закрыть">×</button>
+                <p class="modal__eyebrow">Медиафайлы</p>
+                <h2 class="modal__title" id="adminMediaTitle">Выбор изображения</h2>
+                <div id="adminMediaPickerBody"></div>
+            </div>
+        </div>`;
+    document.body.insertAdjacentHTML('beforeend', ui + helpModalHtml + mediaModalHtml);
 
     let currentPage = 'overview';
     let currentSection = 'overview';
@@ -159,6 +302,16 @@
     let publishing = false;
     let requestQuery = '';
     let requestFilter = 'all';
+    let requestRole = 'all';
+    let siteCheckResults = null;
+    let siteCheckRunning = false;
+    let mediaFiles = [];
+    let mediaUploading = false;
+    let mediaPickTarget = '';
+    let inboxItems = [];
+    let inboxFetchedAt = null;
+    let liveWidth = 'desktop';
+    let seoPage = 'index';
 
     const loginModal = document.getElementById('loginModal');
     const adminModal = document.getElementById('adminModal');
@@ -296,6 +449,8 @@
             if (dirtyNow()) {
                 draftSavedAt = Date.now();
                 try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ data: stripMeta(adminData), savedAt: draftSavedAt })); } catch (e) {}
+                const vers = readVersions();
+                if (!vers.length || Date.now() - vers[0].ts > 120000) pushVersion('Автосохранение');
             } else {
                 removeDraft();
                 draftSavedAt = null;
@@ -310,6 +465,7 @@
         if (dirtyNow()) {
             draftSavedAt = Date.now();
             try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ data: stripMeta(adminData), savedAt: draftSavedAt })); } catch (e) {}
+            pushVersion('Черновик сохранён');
             window.ObrazToast && window.ObrazToast.show('Черновик сохранён в этом браузере');
         } else {
             removeDraft();
@@ -317,10 +473,58 @@
             window.ObrazToast && window.ObrazToast.show('Изменений нет — черновик пуст');
         }
         updateStatus();
+        if (currentPage === 'overview') renderEditor();
     };
 
-    const checkSession = () => {
-        if (localStorage.getItem(SESSION_KEY) === 'true') openAdmin();
+    const applyTriggerVisibility = () => {
+        const trig = document.getElementById('adminTrigger');
+        if (trig) trig.style.display = localStorage.getItem(HIDE_TRIGGER_KEY) === '1' ? 'none' : '';
+    };
+
+    const openPinModal = () => {
+        const first = !hasPin();
+        loginForm.reset();
+        loginError.classList.remove('is-visible');
+        const rep = document.getElementById('pinRepeatWrap');
+        const resetWrap = document.getElementById('pinResetWrap');
+        const repeatInput = document.getElementById('adminPinRepeat');
+        const hint = document.getElementById('loginHint');
+        const submitBtn = document.getElementById('loginSubmit');
+        if (rep) rep.style.display = first ? '' : 'none';
+        if (repeatInput) repeatInput.required = first;
+        if (resetWrap) resetWrap.style.display = first ? 'none' : '';
+        if (hint) hint.textContent = first
+            ? 'Первый вход: придумайте PIN-код (4–12 цифр). Он хранится только в этом браузере в виде хэша — старый пароль больше не используется.'
+            : 'Введите PIN-код, чтобы открыть админку.';
+        if (submitBtn) submitBtn.textContent = first ? 'Создать PIN и войти' : 'Войти';
+        loginModal.classList.add('is-open');
+        setTimeout(() => { const el = document.getElementById('adminPin'); if (el) el.focus(); }, 60);
+    };
+
+    const openAdminFromUI = () => {
+        if (hasSession()) openAdmin();
+        else openPinModal();
+    };
+
+    const openAdminDeepLink = () => {
+        const qp = new URLSearchParams(location.search);
+        const wants = qp.has('edit') || qp.get('admin') === '1';
+        if (!wants) return;
+        const pageParam = qp.get('page');
+        const hash = (location.hash || '').replace(/^#/, '');
+        if (pageParam && PAGE_FILES[pageParam]) {
+            pageSelect.value = pageParam;
+            currentPage = pageParam;
+            currentSection = pageParam === 'index' ? 'hero' : pageParam;
+        } else if (hash) {
+            if (hash === 'services' || hash === 'hero' || hash === 'about' || hash === 'directions' || hash === 'faq' || hash === 'contact' || hash === 'reviews') {
+                pageSelect.value = 'index';
+                currentPage = 'index';
+                currentSection = hash === 'reviews' ? 'reviews' : hash;
+            }
+        }
+        if (hasSession()) openAdmin();
+        else openPinModal();
     };
 
     const PAGE_FILES = { index: 'index.html', about: 'about.html', journal: 'journal.html', reviews: 'reviews.html', documents: 'documents.html' };
@@ -461,6 +665,7 @@
             updateHistoryButtons();
             updateStatus();
             updateUI();
+            pushVersion('Опубликовано на сайте');
             setPubStatus('Опубликовано ' + fmtDate(payload._meta.updatedAt) + (commitSha ? ' · коммит ' + commitSha : '') + '. Изменения увидят все посетители через ~1–2 минуты.', 'ok');
             window.ObrazToast && window.ObrazToast.show('Опубликовано на сайте!');
             return true;
@@ -507,6 +712,8 @@
         const vBranch = get('pubBranch'); if (vBranch !== null) cfg.branch = vBranch || cfg.branch;
         const vPath = get('pubPath'); if (vPath !== null) cfg.path = vPath || 'data.json';
         const vToken = get('pubToken'); if (vToken !== null) cfg.token = vToken;
+        const rem = document.getElementById('pubRememberToken');
+        if (rem) cfg.rememberToken = !!rem.checked;
         writePubConfig(cfg);
         return cfg;
     };
@@ -569,16 +776,54 @@
         adminData = stripMeta(clone(window.ObrazStore.load()));
         publishedBaseline = JSON.stringify(stripMeta(adminData));
 
-        loginForm.addEventListener('submit', (e) => {
+        // Чистим старую сессию (до перехода на PIN-вход)
+        try { localStorage.removeItem(LEGACY_SESSION_KEY); } catch (e) {}
+
+        loginForm.addEventListener('submit', async (e) => {
             e.preventDefault();
+            loginError.classList.remove('is-visible');
             const fd = new FormData(loginForm);
-            if (fd.get('login') === USER && fd.get('password') === PASS) {
-                localStorage.setItem(SESSION_KEY, 'true');
+            const pin = String(fd.get('pin') || '').trim();
+            const remember = !!fd.get('remember');
+            if (!/^\d{4,12}$/.test(pin)) {
+                loginError.textContent = 'PIN-код должен состоять из 4–12 цифр.';
+                loginError.classList.add('is-visible');
+                return;
+            }
+            if (!hasPin()) {
+                const repeat = String(fd.get('pinRepeat') || '').trim();
+                if (repeat !== pin) {
+                    loginError.textContent = 'PIN-коды не совпадают.';
+                    loginError.classList.add('is-visible');
+                    return;
+                }
+                try { await savePin(pin); } catch (err) {
+                    loginError.textContent = 'Не удалось сохранить PIN в браузере.';
+                    loginError.classList.add('is-visible');
+                    return;
+                }
+                setSession(remember);
                 loginModal.classList.remove('is-open');
                 openAdmin();
             } else {
-                loginError.classList.add('is-visible');
+                const ok = await verifyPin(pin);
+                if (!ok) {
+                    loginError.textContent = 'Неверный PIN-код.';
+                    loginError.classList.add('is-visible');
+                    return;
+                }
+                setSession(remember);
+                loginModal.classList.remove('is-open');
+                openAdmin();
             }
+        });
+
+        const pinResetBtn = document.getElementById('pinResetBtn');
+        if (pinResetBtn) pinResetBtn.addEventListener('click', () => {
+            if (!confirm('Сбросить PIN-код? После этого нужно будет придумать новый PIN. Данные черновика и настройки сохранятся.')) return;
+            localStorage.removeItem(PIN_KEY);
+            clearSession();
+            openPinModal();
         });
 
         document.getElementById('adminLogout').addEventListener('click', () => {
@@ -587,7 +832,7 @@
                 if (!confirm('Неопубликованные изменения сохранены в черновик. Выйти из админки?')) return;
             }
             if (livePreviewOn) closeLivePreview();
-            localStorage.removeItem(SESSION_KEY);
+            clearSession();
             adminModal.classList.remove('is-open');
             document.body.style.overflow = '';
         });
@@ -604,10 +849,19 @@
             }
         });
 
-        document.getElementById('adminTrigger').addEventListener('click', () => {
-            if (localStorage.getItem(SESSION_KEY) === 'true') openAdmin();
-            else loginModal.classList.add('is-open');
-        });
+        document.getElementById('adminTrigger').addEventListener('click', openAdminFromUI);
+        applyTriggerVisibility();
+
+        const helpModal = document.getElementById('adminHelpModal');
+        const openHelp = () => { if (helpModal) { helpModal.classList.add('is-open'); helpModal.setAttribute('aria-hidden', 'false'); } };
+        const closeHelp = () => { if (helpModal) { helpModal.classList.remove('is-open'); helpModal.setAttribute('aria-hidden', 'true'); } };
+        const helpBtn = document.getElementById('adminHelpBtn');
+        if (helpBtn) helpBtn.addEventListener('click', openHelp);
+        document.querySelectorAll('[data-close="adminHelpModal"]').forEach(b => b.addEventListener('click', closeHelp));
+        if (helpModal) helpModal.addEventListener('click', (e) => { if (e.target === helpModal) closeHelp(); });
+
+        // Выход по клику на фон у модалки входа
+        loginModal.addEventListener('click', (e) => { if (e.target === loginModal) loginModal.classList.remove('is-open'); });
 
         document.querySelectorAll('[data-close]').forEach(btn => {
             btn.addEventListener('click', () => document.getElementById(btn.dataset.close).classList.remove('is-open'));
@@ -668,15 +922,56 @@
         if (undoBtn) undoBtn.addEventListener('click', doUndo);
         if (redoBtn) redoBtn.addEventListener('click', doRedo);
 
+        // Свайп влево/вправо по полям главной переключает разделы (мобильная админка)
+        let swipeStart = null;
+        formContainer.addEventListener('touchstart', (e) => {
+            if (currentPage !== 'index' || !e.touches || !e.touches[0]) return;
+            if (e.target instanceof Element && e.target.closest('input, textarea, select, button, a')) { swipeStart = null; return; }
+            swipeStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }, { passive: true });
+        formContainer.addEventListener('touchend', (e) => {
+            if (!swipeStart || !e.changedTouches || !e.changedTouches[0]) return;
+            const dx = e.changedTouches[0].clientX - swipeStart.x;
+            const dy = e.changedTouches[0].clientY - swipeStart.y;
+            swipeStart = null;
+            if (Math.abs(dx) < 70 || Math.abs(dy) > 60) return;
+            const tabs = Array.from(formContainer.querySelectorAll('.admin-tab'));
+            const idx = tabs.findIndex(b => b.classList.contains('is-active'));
+            if (idx < 0) return;
+            const next = dx < 0 ? idx + 1 : idx - 1;
+            if (next >= 0 && next < tabs.length) tabs[next].click();
+        }, { passive: true });
+
         if (searchInput) {
             searchInput.addEventListener('input', () => {
                 applyFieldFilter();
-                if (livePreviewOn && currentPage !== 'overview' && currentPage !== 'settings') {}
+                renderGlobalSearch(searchInput.value);
             });
         }
         if (searchClear) searchClear.addEventListener('click', () => {
-            if (searchInput) { searchInput.value = ''; applyFieldFilter(); }
+            if (searchInput) searchInput.value = '';
+            applyFieldFilter();
+            renderGlobalSearch('');
         });
+
+        const globalResults = document.getElementById('adminGlobalResults');
+        if (globalResults) globalResults.addEventListener('click', (e) => {
+            const btn = e.target instanceof Element ? e.target.closest('[data-gs-page]') : null;
+            if (!btn) return;
+            jumpToSearchResult(btn.dataset.gsPage, btn.dataset.gsSection, btn.dataset.gsPath);
+        });
+
+        // Ширина живого предпросмотра
+        const widthSwitch = document.getElementById('adminWidthSwitch');
+        if (widthSwitch) widthSwitch.addEventListener('click', (e) => {
+            const btn = e.target instanceof Element ? e.target.closest('[data-live-width]') : null;
+            if (!btn) return;
+            applyLiveWidth(btn.dataset.liveWidth);
+        });
+
+        // Модалка выбора изображения: клик по фону
+        const mediaModal = document.getElementById('adminMediaModal');
+        if (mediaModal) mediaModal.addEventListener('click', (e) => { if (e.target === mediaModal) closeMediaPicker(); });
 
         // Делегированные обработчики для динамических элементов редактора
         formContainer.addEventListener('click', (e) => {
@@ -695,6 +990,11 @@
                 pageSelect.value = p;
                 currentPage = p;
                 currentSection = navSec.dataset.gotoSection;
+                if (livePreviewOn) {
+                    const url = livePreviewUrl();
+                    if (url && liveFrame) liveFrame.src = url;
+                    else if (!url) closeLivePreview();
+                }
                 updateUI();
                 return;
             }
@@ -753,10 +1053,58 @@
                 if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(val).then(done, () => {});
                 return;
             }
+            if (t.closest('[data-inbox-copy]')) {
+                const key = t.closest('[data-inbox-copy]').dataset.inboxCopy;
+                const item = inboxItems.find(x => x._key === key);
+                const val = item ? (item.contact || '') : '';
+                const done = () => window.ObrazToast && window.ObrazToast.show('Контакт скопирован');
+                if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(val).then(done, () => {});
+                return;
+            }
             if (t.closest('#adminReqExport')) {
                 exportRequestsCsv();
                 return;
             }
+            if (t.closest('[data-pub-action="site-check"]')) { runSiteCheck(); return; }
+            if (t.closest('[data-pub-action="copy-script"]')) { copyAppsScriptSnippet(); return; }
+            if (t.closest('[data-pub-action="fetch-inbox"]')) { fetchInbox(); return; }
+            if (t.closest('[data-version-restore]')) {
+                const idx = Number(t.closest('[data-version-restore]').dataset.versionRestore);
+                restoreVersion(idx);
+                return;
+            }
+            if (t.closest('[data-open-media]')) {
+                openMediaPicker(t.closest('[data-open-media]').dataset.openMedia);
+                return;
+            }
+            if (t.closest('[data-media-action="refresh"]')) { /* обрабатывается bindMediaControls */ }
+            if (t.closest('[data-review-set]')) {
+                const b = t.closest('[data-review-set]');
+                const i = Number(b.dataset.reviewIdx);
+                const val = b.dataset.reviewSet;
+                const arr = (adminData.reviewsPage && adminData.reviewsPage.items) || [];
+                if (arr[i]) {
+                    pushHistory('review-status');
+                    arr[i].status = val;
+                    hasChanges = dirtyNow();
+                    scheduleDraftSave();
+                    updateUI();
+                    window.ObrazToast && window.ObrazToast.show(val === 'published' ? 'Отзыв опубликован (не забудьте «Опубликовать на сайте»)' : 'Отзыв скрыт с сайта');
+                }
+                return;
+            }
+            if (t.closest('[data-req-link]')) { return; }
+            if (t.closest('[data-dup-arr]')) {
+                const b = t.closest('[data-dup-arr]');
+                duplicateItem(b.dataset.dupArr, Number(b.dataset.dupIdx));
+                return;
+            }
+            if (t.closest('[data-inbox-review-set]')) {
+                const b = t.closest('[data-inbox-review-set]');
+                moderateInboxReview(Number(b.dataset.inboxIdx), b.dataset.inboxReviewSet);
+                return;
+            }
+            if (t.closest('[data-inbox-request-status]')) { /* select, обрабатывается в change */ }
         });
 
         formContainer.addEventListener('change', (e) => {
@@ -769,9 +1117,35 @@
                 return;
             }
             if (t.id === 'adminReqFilter') { requestFilter = t.value; updateUI(); return; }
+            if (t.id === 'adminReqRole') { requestRole = t.value; applyRequestFilter(); return; }
             if (t.id === 'pubShowToken') {
                 const inp = document.getElementById('pubToken');
                 if (inp) inp.type = t.checked ? 'text' : 'password';
+                return;
+            }
+            if (t.id === 'pubRememberToken') {
+                const cfg = readPubConfig();
+                cfg.rememberToken = !!t.checked;
+                writeToken(cfg.token || '', cfg.rememberToken);
+                return;
+            }
+            if (t.id === 'hideAdminTrigger') {
+                try {
+                    if (t.checked) localStorage.setItem(HIDE_TRIGGER_KEY, '1');
+                    else localStorage.removeItem(HIDE_TRIGGER_KEY);
+                } catch (e) {}
+                applyTriggerVisibility();
+                window.ObrazToast && window.ObrazToast.show(t.checked ? 'Кнопка входа скрыта. Открыть админку: Ctrl+Shift+A или ?admin=1' : 'Кнопка входа снова видна');
+                return;
+            }
+            if (t.dataset.inboxReqStatus !== undefined) {
+                const key = t.dataset.inboxReqStatus;
+                updateInboxMeta(key, { status: t.value });
+                updateUI();
+                return;
+            }
+            if (t.dataset.inboxReqNote !== undefined) {
+                updateInboxMeta(t.dataset.inboxReqNote, { note: t.value });
                 return;
             }
             if (t.id === 'adminImportInput') {
@@ -807,16 +1181,34 @@
                 const list = loadRequests();
                 const i = Number(t.dataset.reqNote);
                 if (list[i]) { list[i].note = t.value; saveRequests(list); }
+            } else if (t.dataset.inboxReqNote !== undefined) {
+                updateInboxMeta(t.dataset.inboxReqNote, { note: t.value });
             }
         });
 
-        // Ctrl/⌘+S — черновик, Ctrl/⌘+Z — отмена, Ctrl/⌘+Shift+Z — вернуть
+        // Ctrl+Shift+A — открыть вход в админку с любой страницы (работает даже если шестерёнка скрыта)
         document.addEventListener('keydown', (e) => {
-            if (!adminModal.classList.contains('is-open')) return;
+            if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key || '').toLowerCase() === 'a') {
+                e.preventDefault();
+                if (adminModal.classList.contains('is-open')) return;
+                loginModal.classList.remove('is-open');
+                openAdminFromUI();
+            }
+        });
+
+        // Ctrl/⌘+S — черновик, Ctrl/⌘+Z — отмена, Ctrl/⌘+Shift+Z — вернуть, ? — справка
+        document.addEventListener('keydown', (e) => {
             const mod = e.metaKey || e.ctrlKey;
             const key = (e.key || '').toLowerCase();
             const target = e.target;
             const typing = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT');
+            const helpOpen = helpModal && helpModal.classList.contains('is-open');
+
+            if (helpOpen) {
+                if (key === 'escape') { e.preventDefault(); closeHelp(); }
+                return;
+            }
+            if (!adminModal.classList.contains('is-open')) return;
 
             if (mod && key === 's') {
                 e.preventDefault();
@@ -827,9 +1219,36 @@
             } else if (mod && key === 'p' && e.shiftKey) {
                 e.preventDefault();
                 toggleLivePreview();
+            } else if ((key === '?' || (e.shiftKey && e.key === '/')) && !typing) {
+                e.preventDefault();
+                openHelp();
             } else if (key === 'escape' && !document.querySelector('.modal.is-open:not(#adminModal)')) {
                 const preview = adminModal.querySelector('.admin-preview');
                 if (preview && preview.classList.contains('is-overlay')) preview.classList.remove('is-overlay');
+            }
+        });
+
+        // Автоблокировка по бездействию (20 минут)
+        let lastActivityAt = Date.now();
+        const markActivity = () => { if (adminModal.classList.contains('is-open')) lastActivityAt = Date.now(); };
+        ['pointerdown', 'keydown', 'input', 'scroll'].forEach(ev => document.addEventListener(ev, markActivity, { passive: true, capture: true }));
+        setInterval(() => {
+            if (!adminModal.classList.contains('is-open')) { lastActivityAt = Date.now(); return; }
+            if (Date.now() - lastActivityAt > 20 * 60 * 1000) {
+                if (livePreviewOn) closeLivePreview();
+                clearSession();
+                adminModal.classList.remove('is-open');
+                document.body.style.overflow = '';
+                lastActivityAt = Date.now();
+                window.ObrazToast && window.ObrazToast.show('Админка заблокирована из-за бездействия — введите PIN снова');
+            }
+        }, 30000);
+
+        // Предупреждение при закрытии вкладки с неопубликованными правками
+        window.addEventListener('beforeunload', (e) => {
+            if (adminModal.classList.contains('is-open') && dirtyNow()) {
+                e.preventDefault();
+                e.returnValue = '';
             }
         });
 
@@ -846,12 +1265,14 @@
         if (window.ObrazStore.ready) window.ObrazStore.ready().then(syncFromStore);
         window.addEventListener('obraz:data-changed', syncFromStore);
 
-        checkSession();
+        openAdminDeepLink();
     };
 
+    let lastActivityAtGlobal = Date.now();
     const openAdmin = () => {
         adminModal.classList.add('is-open');
         document.body.style.overflow = 'hidden';
+        lastActivityAtGlobal = Date.now();
         const loaded = loadInitialAdminData();
         adminData = loaded.data;
         hasChanges = dirtyNow();
@@ -865,7 +1286,7 @@
         }
     };
 
-    const PAGE_LABELS = { overview: 'Обзор', index: 'Главная', about: 'О себе', journal: 'Журнал', reviews: 'Отзывы', documents: 'Документы', requests: 'Заявки с сайта', settings: 'Публикация и настройки' };
+    const PAGE_LABELS = { overview: 'Обзор', index: 'Главная', about: 'О себе', journal: 'Журнал', reviews: 'Отзывы', documents: 'Документы', requests: 'Заявки с сайта', seo: 'SEO и соцсети', media: 'Медиафайлы', settings: 'Публикация и настройки' };
     const SECTION_LABELS = {
         hero: 'Hero', about: 'О себе', directions: 'Направления', services: 'Услуги', process: 'Процесс',
         quiz: 'Навигатор', result: 'Результат', reviews: 'Отзывы', faq: 'FAQ', marquee: 'Бегущая строка',
@@ -927,7 +1348,11 @@
         liveFrame.src = url;
         const btn = document.getElementById('adminLivePreviewBtn');
         if (btn) { btn.classList.add('is-active'); btn.textContent = 'Выключить живой сайт'; btn.setAttribute('aria-pressed', 'true'); }
-        if (searchRow) searchRow.style.display = '';
+        const ws = document.getElementById('adminWidthSwitch');
+        if (ws) ws.hidden = false;
+        const previewPanel = adminModal.querySelector('.admin-preview');
+        if (previewPanel && isMobileAdmin()) previewPanel.classList.add('is-overlay');
+        applyLiveWidth(liveWidth);
     };
 
     const closeLivePreview = () => {
@@ -935,6 +1360,8 @@
         liveFrame = null;
         const btn = document.getElementById('adminLivePreviewBtn');
         if (btn) { btn.classList.remove('is-active'); btn.textContent = 'Живой сайт'; btn.setAttribute('aria-pressed', 'false'); }
+        const ws = document.getElementById('adminWidthSwitch');
+        if (ws) ws.hidden = true;
         renderPreview();
     };
 
@@ -999,10 +1426,12 @@
         let shown = 0;
         formContainer.querySelectorAll('.admin-request').forEach((el) => {
             const status = el.dataset.reqState || 'new';
+            const role = el.dataset.reqRole || '';
             const hay = (el.textContent || '').toLowerCase();
             const okStatus = requestFilter === 'all' || status === requestFilter;
+            const okRole = requestRole === 'all' || !requestRole || role === requestRole;
             const okQ = !q || hay.includes(q);
-            const show = okStatus && okQ;
+            const show = okStatus && okRole && okQ;
             el.style.display = show ? '' : 'none';
             if (show) shown++;
         });
@@ -1033,6 +1462,751 @@
         a.download = 'zayavki-' + new Date().toISOString().slice(0, 10) + '.csv';
         a.click();
         URL.revokeObjectURL(url);
+    };
+
+    const renderVersionsList = () => {
+        const list = readVersions();
+        if (!list.length) return '<p class="admin-hint">Снимков пока нет — они появляются при сохранении черновика, публикации и автосохранении.</p>';
+        return `<div class="admin-versions">${list.map((v, i) => `
+            <div class="admin-version">
+                <div>
+                    <strong>${esc(fmtDate(new Date(v.ts).toISOString()))}</strong>
+                    <span class="admin-hint">${esc(v.label || 'Снимок')}</span>
+                </div>
+                <button type="button" class="btn btn--ghost admin-tool-btn" data-version-restore="${i}">Восстановить</button>
+            </div>`).join('')}</div>`;
+    };
+
+    const renderSiteCheckResults = () => {
+        const r = siteCheckResults;
+        if (!r) return '';
+        const groups = [
+            { title: 'Ошибки', cls: 'error', items: r.errors },
+            { title: 'Предупреждения', cls: 'warn', items: r.warnings },
+            { title: 'Всё хорошо', cls: 'ok', items: r.ok }
+        ];
+        let html = '';
+        groups.forEach(g => {
+            if (!g.items || !g.items.length) return;
+            html += `<div class="admin-check-group admin-check-group--${g.cls}"><strong>${g.title} (${g.items.length})</strong><ul>${g.items.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
+        });
+        if (!html) html = '<p class="admin-ok">Проблем не найдено.</p>';
+        return `<div class="admin-check">${html}</div>`;
+    };
+
+    const runSiteCheck = async () => {
+        if (siteCheckRunning) return;
+        siteCheckRunning = true;
+        siteCheckResults = null;
+        renderEditor();
+        const errors = [];
+        const warnings = [];
+        const ok = [];
+        const d = adminData || {};
+        const site = d.site || {};
+
+        // 1. Обязательные поля и формат контактов
+        REQUIRED_PATHS.forEach((path) => {
+            const v = getByPath(d, path);
+            if (typeof v !== 'string' || !v.trim()) errors.push('Пустое обязательное поле: ' + path);
+        });
+        const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+        const isUrl = (v) => /^https?:\/\//i.test(v);
+        if (site.email && !isEmail(site.email)) errors.push('Некорректный e-mail: ' + site.email);
+        if (site.formEmail && !isEmail(site.formEmail)) errors.push('Некорректный e-mail для заявок: ' + site.formEmail);
+        ['telegram', 'whatsapp', 'webhookUrl', 'inboxUrl'].forEach((k) => {
+            if (site[k] && !isUrl(site[k])) errors.push('Некорректная ссылка site.' + k + ': ' + site[k]);
+        });
+        if (!errors.length) ok.push('Обязательные поля и форматы контактов в порядке.');
+
+        // 2. Заглушки
+        if (/@example\.(com|org|net)$/i.test(site.email || '')) warnings.push('E-mail hello@example.com — заглушка, замените на реальный.');
+        if (/79000000000/.test(site.whatsapp || '')) warnings.push('WhatsApp содержит шаблонный номер 7 900 000-00-00.');
+        if (!site.webhookUrl && !site.formEmail && /@example\./i.test(site.email || '')) warnings.push('Доставка заявок не настроена: укажите e-mail для заявок или webhook.');
+
+        // 3. Alt-тексты
+        if (!String(d.hero && d.hero.photoAlt || '').trim()) warnings.push('У фото в Hero не заполнен alt-текст.');
+        else ok.push('Alt-текст главного фото заполнен.');
+
+        // 4. Изображения: проверяем, что файлы загружаются
+        const imgPaths = new Set();
+        const walkImages = (node, keyPath) => {
+            if (typeof node === 'string') {
+                if (/\.(png|jpe?g|webp|gif|svg)(\?.*)?$/i.test(node) && !/^https?:/i.test(node)) imgPaths.add(node);
+            } else if (Array.isArray(node)) {
+                node.forEach((x, i) => walkImages(x, keyPath + '.' + i));
+            } else if (node && typeof node === 'object') {
+                Object.keys(node).forEach(k => walkImages(node[k], keyPath ? (keyPath + '.' + k) : k));
+            }
+        };
+        walkImages(d, '');
+        const checkImage = (u) => new Promise((resolve) => {
+            const img = new Image();
+            img.onload = () => resolve(true);
+            img.onerror = () => resolve(false);
+            img.src = u;
+        });
+        for (const u of Array.from(imgPaths)) {
+            const exists = await checkImage(u);
+            if (exists) ok.push('Изображение найдено: ' + u);
+            else errors.push('Изображение не найдено: ' + u);
+        }
+
+        // 5. Документы
+        if (d.documentsPage && Array.isArray(d.documentsPage.docs)) {
+            for (const doc of d.documentsPage.docs) {
+                if (!doc.file || doc.file === '#') { warnings.push('У документа «' + (doc.title || '') + '» не указана ссылка.'); continue; }
+                try {
+                    const res = await fetch(doc.file, { method: 'HEAD' });
+                    if (res.ok) ok.push('Документ доступен: ' + doc.file);
+                    else errors.push('Документ не найден (' + res.status + '): ' + doc.file);
+                } catch (e) {
+                    warnings.push('Не удалось проверить документ: ' + doc.file);
+                }
+            }
+        }
+
+        // 6. Ссылки на страницах сайта
+        const pages = ['index.html', 'about.html', 'journal.html', 'reviews.html', 'documents.html'];
+        for (const page of pages) {
+            try {
+                const res = await fetch(page);
+                if (!res.ok) { errors.push('Страница недоступна (' + res.status + '): ' + page); continue; }
+                const html = await res.text();
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                const links = Array.from(doc.querySelectorAll('a[href]')).map(a => a.getAttribute('href'));
+                const broken = new Set();
+                for (const href of links) {
+                    if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:') || /^https?:/i.test(href) || href.startsWith('javascript:')) continue;
+                    const clean = href.split('#')[0].split('?')[0];
+                    if (!clean) continue;
+                    try {
+                        const r2 = await fetch(clean, { method: 'HEAD' });
+                        if (!r2.ok) broken.add(clean);
+                    } catch (e) { broken.add(clean); }
+                }
+                if (broken.size) errors.push('Битые внутренние ссылки на ' + page + ': ' + Array.from(broken).join(', '));
+                else ok.push('Внутренние ссылки на ' + page + ' в порядке.');
+            } catch (e) {
+                warnings.push('Не удалось прочитать страницу для проверки ссылок: ' + page);
+            }
+        }
+
+        siteCheckRunning = false;
+        siteCheckResults = { errors, warnings, ok, at: Date.now() };
+        renderEditor();
+        window.ObrazToast && window.ObrazToast.show(errors.length ? 'Проверка нашла ошибки: ' + errors.length : 'Проверка завершена');
+    };
+
+    const SEARCH_PAGE_GROUPS = {
+        hero: 'index', about: 'index', audience: 'index', guarantees: 'index', directions: 'index', services: 'index',
+        process: 'index', result: 'index', quiz: 'index', faq: 'index', marquee: 'index', contact: 'index', site: 'index',
+        aboutPage: 'about', journalPage: 'journal', reviewsPage: 'reviews', documentsPage: 'documents', seo: 'seo'
+    };
+    const SEARCH_PAGE_TITLES = { index: 'Главная', about: 'О себе', journal: 'Журнал', reviews: 'Отзывы', documents: 'Документы', seo: 'SEO и соцсети', settings: 'Настройки', requests: 'Заявки', media: 'Медиа', overview: 'Обзор' };
+    const SEARCH_SECTION_TITLES = {
+        hero: 'Hero', about: 'О себе', audience: 'Кому помогаю', guarantees: 'Гарантии', directions: 'Направления', services: 'Услуги',
+        process: 'Процесс', quiz: 'Навигатор', result: 'Результат', reviews: 'Отзывы', faq: 'FAQ', marquee: 'Бегущая строка',
+        contact: 'Контакты', site: 'Сайт', aboutPage: 'О себе', journalPage: 'Журнал', reviewsPage: 'Отзывы', documentsPage: 'Документы', seo: 'SEO'
+    };
+
+    const renderGlobalSearch = (q) => {
+        const box = document.getElementById('adminGlobalResults');
+        if (!box) return;
+        const query = (q || '').trim().toLowerCase();
+        if (query.length < 2) { box.hidden = true; box.innerHTML = ''; return; }
+        const results = [];
+        const walk = (node, path) => {
+            if (typeof node === 'string' || typeof node === 'number') {
+                const str = String(node);
+                if (str.toLowerCase().includes(query) && path) results.push({ path, val: str });
+            } else if (Array.isArray(node)) {
+                node.forEach((x, i) => walk(x, path ? (path + '.' + i) : String(i)));
+            } else if (node && typeof node === 'object') {
+                Object.keys(node).forEach((k) => {
+                    if (k === '_meta' || k === '_note') return;
+                    walk(node[k], path ? (path + '.' + k) : k);
+                });
+            }
+        };
+        walk(stripMeta(adminData || {}), '');
+        const seenPages = new Set();
+        const limited = results.slice(0, 20);
+        if (!limited.length) {
+            box.hidden = false;
+            box.innerHTML = '<div class="admin-search-global__empty">Ничего не найдено по всем страницам.</div>';
+            return;
+        }
+        box.hidden = false;
+        box.innerHTML = `<div class="admin-search-global__title">Найдено на страницах (${results.length}):</div>` +
+            limited.map((r) => {
+                const top = r.path.split('.')[0];
+                const page = SEARCH_PAGE_GROUPS[top] || top;
+                const section = page === 'index' ? top : (page === 'about' ? 'about' : (page === 'journal' ? 'journal' : (page === 'reviews' ? 'reviews' : (page === 'documents' ? 'documents' : (page === 'seo' ? 'seo' : page)))));
+                const idx = r.val.toLowerCase().indexOf(query);
+                const start = Math.max(0, idx - 30);
+                const snippet = (start > 0 ? '…' : '') + r.val.slice(start, start + 90) + (r.val.length > start + 90 ? '…' : '');
+                return `<button type="button" class="admin-gs-item" data-gs-page="${esc(page)}" data-gs-section="${esc(section)}" data-gs-path="${esc(r.path)}">
+                    <span class="admin-gs-item__where">${esc(SEARCH_PAGE_TITLES[page] || page)} → ${esc(SEARCH_SECTION_TITLES[section] || section)}</span>
+                    <span class="admin-gs-item__text">${esc(snippet)}</span>
+                </button>`;
+            }).join('');
+    };
+
+    const jumpToSearchResult = (page, section, path) => {
+        if (!PAGE_FILES[page] && page !== 'seo' && page !== 'media' && page !== 'settings' && page !== 'overview' && page !== 'requests') return;
+        pageSelect.value = page;
+        currentPage = page;
+        currentSection = section || (page === 'index' ? 'hero' : page);
+        const box = document.getElementById('adminGlobalResults');
+        if (box) { box.hidden = true; box.innerHTML = ''; }
+        if (searchInput) searchInput.value = '';
+        if (livePreviewOn) {
+            const url = livePreviewUrl();
+            if (url && liveFrame) liveFrame.src = url;
+            else closeLivePreview();
+        }
+        updateUI();
+        if (!path) return;
+        setTimeout(() => {
+            const el = formContainer.querySelector('[data-bind="' + (window.CSS && CSS.escape ? CSS.escape(path) : path) + '"]');
+            if (el) {
+                el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                el.classList.add('is-search-hit');
+                setTimeout(() => el.classList.remove('is-search-hit'), 1800);
+                try { el.focus({ preventScroll: true }); } catch (e) {}
+            }
+        }, 80);
+    };
+
+    const buildSeoHtml = () => {
+        const seoPages = (adminData.seo && adminData.seo.pages) || {};
+        const pages = ['index', 'about', 'journal', 'reviews', 'documents'];
+        if (!pages.includes(seoPage)) seoPage = 'index';
+        const cur = (seoPages[seoPage] || {});
+        const pageTitles = { index: 'Главная', about: 'О себе', journal: 'Журнал', reviews: 'Отзывы', documents: 'Документы' };
+        const baseUrl = SITE_URL.replace(/\/$/, '') + '/' + (seoPage === 'index' ? '' : seoPage + '.html');
+        const lenClass = (n, min, max) => n >= min && n <= max ? 'ok' : (n > max ? 'over' : 'short');
+        const titleVal = cur.title || '';
+        const descVal = cur.description || '';
+        const ogImage = cur.ogImage || '';
+        const imgUrl = ogImage ? new URL(ogImage, location.href).href : '';
+        return `
+            <div class="admin-seo">
+                <h2 class="admin-overview__title">SEO и соцсети</h2>
+                <p class="admin-hint">Заголовок и описание страницы для поисковиков и соцсетей. После правки нажмите «Опубликовать на сайте».</p>
+                <div class="admin-tabs">
+                    ${pages.map(p => `<button type="button" class="admin-tab ${p === seoPage ? 'is-active' : ''}" data-seo-page="${p}">${pageTitles[p]}</button>`).join('')}
+                </div>
+                <label class="form__label">Title (заголовок в поиске)
+                    <input type="text" class="form__input" data-bind="seo.pages.${seoPage}.title" value="${esc(titleVal)}" data-seo-counted="title">
+                    <span class="admin-counter" id="seoTitleCount"></span>
+                </label>
+                <label class="form__label">Description (описание в поиске)
+                    <textarea class="form__input" rows="3" data-bind="seo.pages.${seoPage}.description" data-seo-counted="description">${esc(descVal)}</textarea>
+                    <span class="admin-counter" id="seoDescCount"></span>
+                </label>
+                <label class="form__label">OG Title (для соцсетей)<input type="text" class="form__input" data-bind="seo.pages.${seoPage}.ogTitle" value="${esc(cur.ogTitle || '')}"></label>
+                <label class="form__label">OG Description<textarea class="form__input" rows="2" data-bind="seo.pages.${seoPage}.ogDescription">${esc(cur.ogDescription || '')}</textarea></label>
+                <label class="form__label">Картинка для соцсетей (og:image)
+                    <input type="text" class="form__input" data-bind="seo.pages.${seoPage}.ogImage" value="${esc(ogImage)}">
+                    <button type="button" class="admin-link-btn" data-open-media="seo.pages.${seoPage}.ogImage">Выбрать из медиатеки</button>
+                </label>
+                <div class="admin-seo-previews">
+                    <div class="admin-seo-preview">
+                        <div class="admin-seo-preview__label">Как это выглядит в Google</div>
+                        <div class="admin-google-snippet">
+                            <div class="admin-google-snippet__url">${esc(baseUrl.replace(/^https?:\/\//, ''))}</div>
+                            <div class="admin-google-snippet__title" id="seoGoogleTitle">${esc(titleVal || 'Заголовок страницы')}</div>
+                            <div class="admin-google-snippet__desc" id="seoGoogleDesc">${esc(descVal || 'Описание страницы')}</div>
+                        </div>
+                    </div>
+                    <div class="admin-seo-preview">
+                        <div class="admin-seo-preview__label">Как это выглядит в соцсетях</div>
+                        <div class="admin-social-card">
+                            <div class="admin-social-card__img" id="seoSocialImg" style="${imgUrl ? `background-image:url('${esc(imgUrl)}')` : ''}">${imgUrl ? '' : 'Нет картинки'}</div>
+                            <div class="admin-social-card__body">
+                                <div class="admin-social-card__domain">${esc(SITE_URL.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</div>
+                                <div class="admin-social-card__title" id="seoSocialTitle">${esc(cur.ogTitle || titleVal || 'Заголовок')}</div>
+                                <div class="admin-social-card__desc" id="seoSocialDesc">${esc(cur.ogDescription || descVal || 'Описание')}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+    };
+
+    const updateSeoCounters = () => {
+        const titleInput = formContainer.querySelector('[data-seo-counted="title"]');
+        const descInput = formContainer.querySelector('[data-seo-counted="description"]');
+        if (!titleInput && !descInput) return;
+        const t = titleInput ? titleInput.value.trim() : '';
+        const dsc = descInput ? descInput.value.trim() : '';
+        const tEl = document.getElementById('seoTitleCount');
+        const dEl = document.getElementById('seoDescCount');
+        const cls = (n, min, max) => n >= min && n <= max ? 'ok' : (n > max ? 'over' : 'short');
+        const note = (n, min, max) => n < min ? ` (рекомендуется ${min}–${max})` : (n > max ? ` (слишком длинно, лучше до ${max})` : ' (хорошо)');
+        if (tEl) { tEl.textContent = t.length + ' симв.' + note(t.length, 30, 60); tEl.className = 'admin-counter is-' + cls(t.length, 30, 60); }
+        if (dEl) { dEl.textContent = dsc.length + ' симв.' + note(dsc.length, 70, 160); dEl.className = 'admin-counter is-' + cls(dsc.length, 70, 160); }
+        const gt = document.getElementById('seoGoogleTitle'); if (gt) gt.textContent = t || 'Заголовок страницы';
+        const gd = document.getElementById('seoGoogleDesc'); if (gd) gd.textContent = dsc || 'Описание страницы';
+        const st = document.getElementById('seoSocialTitle'); if (st) st.textContent = getByPath(adminData, 'seo.pages.' + seoPage + '.ogTitle') || t || 'Заголовок';
+        const sd = document.getElementById('seoSocialDesc'); if (sd) sd.textContent = getByPath(adminData, 'seo.pages.' + seoPage + '.ogDescription') || dsc || 'Описание';
+        const si = document.getElementById('seoSocialImg');
+        const img = getByPath(adminData, 'seo.pages.' + seoPage + '.ogImage') || '';
+        if (si) {
+            try { const abs = img ? new URL(img, location.href).href : ''; si.style.backgroundImage = abs ? `url('${abs}')` : ''; si.textContent = abs ? '' : 'Нет картинки'; } catch (e) {}
+        }
+    };
+
+    const mediaRawUrl = (path) => {
+        const cfg = readPubConfig();
+        return 'https://raw.githubusercontent.com/' + cfg.owner + '/' + cfg.repo + '/' + cfg.branch + '/' + path;
+    };
+
+    const fallbackMediaList = () => {
+        const set = new Set(['assets/images/logo.png', 'assets/images/hero-consultant.jpg']);
+        const walk = (node) => {
+            if (typeof node === 'string') {
+                if (/\.(png|jpe?g|webp|gif|svg)(\?.*)?$/i.test(node) && !/^https?:/i.test(node)) set.add(node);
+            } else if (Array.isArray(node)) node.forEach(walk);
+            else if (node && typeof node === 'object') Object.values(node).forEach(walk);
+        };
+        walk(stripMeta(adminData || {}));
+        return Array.from(set).map((path) => ({ name: path.split('/').pop(), path, raw: mediaRawUrl(path) }));
+    };
+
+    let mediaLoadedFromGitHub = false;
+    const loadMediaFiles = async (force) => {
+        if (mediaFiles.length && !force) return mediaFiles;
+        const cfg = readPubConfig();
+        const token = String(cfg.token || '').trim();
+        const fallback = fallbackMediaList();
+        if (!token) {
+            mediaFiles = fallback;
+            mediaLoadedFromGitHub = false;
+            return mediaFiles;
+        }
+        try {
+            const res = await fetch('https://api.github.com/repos/' + encodeURIComponent(cfg.owner) + '/' + encodeURIComponent(cfg.repo) + '/contents/assets/images?ref=' + encodeURIComponent(cfg.branch), { headers: githubHeaders(token) });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const list = await res.json();
+            const files = Array.isArray(list) ? list.filter(f => f.type === 'file' && /\.(png|jpe?g|webp|gif|svg)$/i.test(f.name)).map(f => ({
+                name: f.name, path: f.path, size: f.size, sha: f.sha, raw: mediaRawUrl(f.path)
+            })) : [];
+            mediaFiles = files.length ? files : fallback;
+            mediaLoadedFromGitHub = files.length > 0;
+        } catch (e) {
+            mediaFiles = fallback;
+            mediaLoadedFromGitHub = false;
+        }
+        return mediaFiles;
+    };
+
+    const renderMediaGallery = (args) => {
+        const opts = args || {};
+        const pickMode = !!opts.pickTarget;
+        const targetPath = opts.pickTarget || '';
+        const list = mediaFiles.length ? mediaFiles : fallbackMediaList();
+        const canUpload = !!String(readPubConfig().token || '').trim();
+        return `
+            <div class="admin-media">
+                <div class="admin-media__toolbar">
+                    <label class="btn btn--primary admin-tool-btn" style="cursor:pointer; margin:0;">
+                        ${canUpload ? 'Загрузить изображение' : 'Сжать и скачать изображение'}
+                        <input type="file" id="mediaUploadInput" accept="image/*" style="display:none;">
+                    </label>
+                    <button type="button" class="btn btn--ghost admin-tool-btn" data-media-action="refresh">Обновить список</button>
+                    <span class="admin-hint" id="mediaUploadStatus">${mediaUploading ? 'Загружаю…' : ''}</span>
+                </div>
+                <p class="admin-hint">${canUpload ? 'Файл автоматически сжимается до 1600px и сохраняется в репозиторий (assets/images/) через GitHub API.' : 'GitHub-токен не настроен: можно сжать изображение и скачать файл, а затем загрузить его в репозиторий вручную. Для полного списка и загрузки из админки укажите токен в настройках.'}</p>
+                ${!canUpload && !mediaLoadedFromGitHub ? '<p class="admin-hint">Показаны только изображения, уже используемые на сайте.</p>' : ''}
+                <div class="admin-media__grid">
+                    ${list.map((f) => `
+                        <div class="admin-media__item">
+                            <div class="admin-media__thumb"><img src="${esc(f.raw)}" alt="${esc(f.name)}" loading="lazy" onerror="this.style.opacity=.25"></div>
+                            <div class="admin-media__name" title="${esc(f.path)}">${esc(f.name)}</div>
+                            <div class="admin-media__actions">
+                                ${pickMode ? `<button type="button" class="btn btn--primary admin-tool-btn" data-media-pick="${esc(f.path)}">Выбрать</button>` : `<button type="button" class="btn btn--ghost admin-tool-btn" data-media-copy="${esc(f.path)}">Копировать путь</button>`}
+                            </div>
+                        </div>`).join('')}
+                </div>
+                ${pickMode ? `<p class="admin-hint">Вы выбираете изображение для поля <code>${esc(targetPath)}</code>.</p>` : ''}
+            </div>`;
+    };
+
+    const slugifyFilename = (name, ext) => {
+        const base = String(name || 'image').replace(/\.[^.]+$/, '').toLowerCase()
+            .replace(/[^a-z0-9а-яё]+/gi, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'image';
+        return base + '.' + ext;
+    };
+
+    const compressImageFile = (file, maxSize, quality) => new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+            try {
+                const limit = maxSize || 1600;
+                let w = img.naturalWidth, h = img.naturalHeight;
+                if (w > limit || h > limit) {
+                    const k = Math.min(limit / w, limit / h);
+                    w = Math.round(w * k); h = Math.round(h * k);
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = w; canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, w, h);
+                URL.revokeObjectURL(url);
+                const tryType = (type) => {
+                    canvas.toBlob((blob) => {
+                        if (!blob) { reject(new Error('Не удалось сжать изображение')); return; }
+                        resolve({ blob, width: w, height: h, type });
+                    }, type, quality || 0.82);
+                };
+                if (canvas.toDataURL('image/webp').startsWith('data:image/webp')) tryType('image/webp');
+                else tryType('image/jpeg');
+            } catch (e) { reject(e); }
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Не удалось прочитать изображение')); };
+        img.src = url;
+    });
+
+    const blobToBase64 = (blob) => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+            const str = String(reader.result || '');
+            resolve(str.slice(str.indexOf(',') + 1));
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+    });
+
+    const downloadBlob = (blob, filename) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = filename; a.click();
+        URL.revokeObjectURL(url);
+    };
+
+    const handleMediaUpload = async (file) => {
+        if (!file || mediaUploading) return;
+        mediaUploading = true;
+        const statusEl = document.getElementById('mediaUploadStatus');
+        if (statusEl) statusEl.textContent = 'Сжимаю изображение…';
+        try {
+            const out = await compressImageFile(file, 1600, 0.82);
+            const ext = out.type === 'image/webp' ? 'webp' : 'jpg';
+            let filename = slugifyFilename(file.name, ext);
+            const cfg = readPubConfig();
+            const token = String(cfg.token || '').trim();
+            if (!token) {
+                downloadBlob(out.blob, filename);
+                mediaUploading = false;
+                if (statusEl) statusEl.textContent = '';
+                window.ObrazToast && window.ObrazToast.show('Сжатый файл скачан: ' + filename + ' (' + out.width + '×' + out.height + '). Загрузите его в assets/images/ вручную.');
+                return;
+            }
+            if (statusEl) statusEl.textContent = 'Загружаю в GitHub…';
+            const b64 = await blobToBase64(out.blob);
+            const path = 'assets/images/' + filename;
+            const url = 'https://api.github.com/repos/' + encodeURIComponent(cfg.owner) + '/' + encodeURIComponent(cfg.repo) + '/contents/' + path.split('/').map(encodeURIComponent).join('/');
+            const headers = githubHeaders(token);
+            const payload = {
+                message: 'Изображение из админки: ' + filename,
+                content: b64,
+                branch: cfg.branch
+            };
+            let res = await fetch(url, { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, headers), body: JSON.stringify(payload) });
+            if (res.status === 422) {
+                // файл уже есть — добавляем суффикс
+                const rand = Math.random().toString(36).slice(2, 6);
+                filename = filename.replace(/(\.[a-z0-9]+)$/i, '-' + rand + '$1');
+                const path2 = 'assets/images/' + filename;
+                const url2 = 'https://api.github.com/repos/' + encodeURIComponent(cfg.owner) + '/' + encodeURIComponent(cfg.repo) + '/contents/' + path2.split('/').map(encodeURIComponent).join('/');
+                payload.message = 'Изображение из админки: ' + filename;
+                res = await fetch(url2, { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, headers), body: JSON.stringify(payload) });
+            }
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error(errorMessageFor(res.status, err));
+            }
+            const finalPath = 'assets/images/' + filename;
+            const newItem = { name: filename, path: finalPath, raw: mediaRawUrl(finalPath) + '?t=' + Date.now(), uploaded: true };
+            mediaFiles = [newItem].concat(mediaFiles.filter(f => f.path !== finalPath));
+            mediaUploading = false;
+            if (statusEl) statusEl.textContent = '';
+            window.ObrazToast && window.ObrazToast.show('Изображение загружено: ' + filename + ' (' + out.width + '×' + out.height + ')');
+            if (mediaPickTarget) {
+                usePickedMedia(finalPath);
+            } else if (currentPage === 'media') {
+                renderEditor();
+            }
+        } catch (err) {
+            mediaUploading = false;
+            const statusEl2 = document.getElementById('mediaUploadStatus');
+            if (statusEl2) statusEl2.textContent = '';
+            window.ObrazToast && window.ObrazToast.show('Ошибка загрузки: ' + (err.message || err));
+        }
+    };
+
+    const usePickedMedia = (path) => {
+        const target = mediaPickTarget;
+        if (!target) return;
+        updateData(target, path);
+        const inp = formContainer.querySelector('[data-bind="' + (window.CSS && CSS.escape ? CSS.escape(target) : target) + '"]');
+        if (inp) inp.value = path;
+        closeMediaPicker();
+        window.ObrazToast && window.ObrazToast.show('Изображение выбрано: ' + path);
+    };
+
+    const openMediaPicker = async (target) => {
+        mediaPickTarget = target || '';
+        const modal = document.getElementById('adminMediaModal');
+        const body = document.getElementById('adminMediaPickerBody');
+        if (!modal || !body) return;
+        modal.classList.add('is-open');
+        modal.setAttribute('aria-hidden', 'false');
+        body.innerHTML = '<p class="admin-hint">Загружаю список файлов…</p>';
+        await loadMediaFiles(false);
+        body.innerHTML = renderMediaGallery({ pickTarget: mediaPickTarget });
+        bindMediaControls(body, true);
+    };
+
+    const closeMediaPicker = () => {
+        mediaPickTarget = '';
+        const modal = document.getElementById('adminMediaModal');
+        if (modal) { modal.classList.remove('is-open'); modal.setAttribute('aria-hidden', 'true'); }
+    };
+
+    const bindMediaControls = (root, pickMode) => {
+        const uploadInput = root.querySelector('#mediaUploadInput');
+        if (uploadInput) uploadInput.addEventListener('change', (e) => {
+            const f = e.target.files && e.target.files[0];
+            if (f) handleMediaUpload(f);
+            e.target.value = '';
+        });
+        root.querySelectorAll('[data-media-action="refresh"]').forEach(b => b.addEventListener('click', async () => {
+            mediaFiles = [];
+            await loadMediaFiles(true);
+            if (pickMode || mediaPickTarget) {
+                const body = document.getElementById('adminMediaPickerBody');
+                if (body) { body.innerHTML = renderMediaGallery({ pickTarget: mediaPickTarget }); bindMediaControls(body, true); }
+            } else {
+                renderEditor();
+            }
+            window.ObrazToast && window.ObrazToast.show(mediaLoadedFromGitHub ? 'Список файлов обновлён' : 'Показаны только используемые на сайте изображения (нужен токен для полного списка)');
+        }));
+        root.querySelectorAll('[data-media-pick]').forEach(b => b.addEventListener('click', () => usePickedMedia(b.dataset.mediaPick)));
+        root.querySelectorAll('[data-media-copy]').forEach(b => b.addEventListener('click', () => {
+            const path = b.dataset.mediaCopy;
+            const done = () => window.ObrazToast && window.ObrazToast.show('Путь скопирован: ' + path);
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(path).then(done, () => prompt('Путь к файлу:', path));
+            else prompt('Путь к файлу:', path);
+        }));
+    };
+
+    const buildMediaHtml = () => {
+        return `
+            <div class="admin-media-page">
+                <h2 class="admin-overview__title">Медиафайлы</h2>
+                <p class="admin-hint">Здесь можно сжать и загрузить новое изображение в <code>assets/images/</code>, а затем выбрать его для фото Hero или картинки соцсетей в SEO. Нужен GitHub-токен в настройках.</p>
+                ${renderMediaGallery({})}
+            </div>`;
+    };
+
+    const applyLiveWidth = (width) => {
+        liveWidth = width || 'desktop';
+        if (liveFrame) {
+            liveFrame.classList.toggle('is-tablet', liveWidth === 'tablet');
+            liveFrame.classList.toggle('is-phone', liveWidth === 'phone');
+        }
+        document.querySelectorAll('[data-live-width]').forEach(b => b.classList.toggle('is-active', b.dataset.liveWidth === liveWidth));
+    };
+
+    const APPS_SCRIPT_SNIPPET = [
+        '/** Шаблон Google Apps Script: заявки → таблица + Telegram, чтение для админки.',
+        ' * 1) Создайте таблицу, вставьте скрипт (Расширения → Apps Script).',
+        ' * 2) Укажите BOT_TOKEN и CHAT_ID (или оставьте пустыми, если Telegram не нужен).',
+        ' * 3) Разверните: Deploy → New deployment → Web app → Execute as: Me → Who has access: Anyone.',
+        ' * 4) URL вида https://script.google.com/macros/s/…/exec вставьте в админке в «Webhook URL» и «URL чтения заявок». */',
+        'const BOT_TOKEN = "ВСТАВЬТЕ_ТОКЕН_БОТА";',
+        'const CHAT_ID = "ВСТАВЬТЕ_CHAT_ID";',
+        'const SHEET_NAME = "Заявки";',
+        '',
+        'function doPost(e) {',
+        '  try {',
+        '    const data = JSON.parse(e.postData.contents || "{}");',
+        '    const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME) || SpreadsheetApp.getActiveSpreadsheet().insertSheet(SHEET_NAME);',
+        '    if (sh.getLastRow() === 0) sh.appendRow(["Дата","Тип","Имя","Контакт","Роль","Сообщение","Оценка","Текст"]);',
+        '    sh.appendRow([new Date(), data._type || "request", data.name || "", data.contact || "", data.role || "", data.message || data.text || "", data.rating || "", data.text || ""]);',
+        '    if (BOT_TOKEN && CHAT_ID && BOT_TOKEN.indexOf("ВСТАВЬТЕ") === -1) {',
+        '      const text = (data._type === "review" ? "Новый отзыв (на модерацию)" : "Новая заявка с сайта") + "\\n" + (data.name || "") + "\\n" + (data.contact || "") + "\\n" + (data.message || data.text || "");',
+        '      UrlFetchApp.fetch("https://api.telegram.org/bot" + BOT_TOKEN + "/sendMessage", { method: "post", payload: { chat_id: CHAT_ID, text: text } });',
+        '    }',
+        '    return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);',
+        '  } catch (err) {',
+        '    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) })).setMimeType(ContentService.MimeType.JSON);',
+        '  }',
+        '}',
+        '',
+        'function doGet(e) {',
+        '  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);',
+        '  const items = [];',
+        '  if (sh && sh.getLastRow() > 1) {',
+        '    const rows = sh.getRange(2, 1, sh.getLastRow() - 1, 8).getValues();',
+        '    rows.forEach(function (r, i) {',
+        '      const type = String(r[1] || "request");',
+        '      const item = { id: "row-" + (i + 2), _type: type, ts: r[0] ? new Date(r[0]).toISOString() : "", name: r[2], role: r[4] };',
+        '      if (type === "review") { item.text = r[7] || r[5]; item.rating = Number(r[6]) || 5; }',
+        '      else { item.contact = r[3]; item.message = r[5]; }',
+        '      items.push(item);',
+        '    });',
+        '  }',
+        '  return ContentService.createTextOutput(JSON.stringify(items.slice(-200).reverse())).setMimeType(ContentService.MimeType.JSON);',
+        '}'
+    ].join('\n');
+
+    const copyAppsScriptSnippet = () => {
+        const done = () => window.ObrazToast && window.ObrazToast.show('Шаблон скрипта скопирован в буфер обмена');
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(APPS_SCRIPT_SNIPPET).then(done, () => window.open('data:text/plain;charset=utf-8,' + encodeURIComponent(APPS_SCRIPT_SNIPPET), '_blank'));
+        else window.prompt('Скопируйте шаблон:', APPS_SCRIPT_SNIPPET);
+    };
+
+    const INBOX_META_KEY = 'obraz_inbox_meta_v1';
+    const INBOX_DONE_KEY = 'obraz_inbox_done_v1';
+    const readInboxMeta = () => { try { return JSON.parse(localStorage.getItem(INBOX_META_KEY) || '{}') || {}; } catch (e) { return {}; } };
+    const updateInboxMeta = (key, patch) => {
+        const meta = readInboxMeta();
+        meta[key] = Object.assign({}, meta[key] || {}, patch);
+        try { localStorage.setItem(INBOX_META_KEY, JSON.stringify(meta)); } catch (e) {}
+    };
+    const readInboxDone = () => { try { const v = JSON.parse(localStorage.getItem(INBOX_DONE_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+    const markInboxDone = (key) => { const list = readInboxDone(); if (!list.includes(key)) list.push(key); try { localStorage.setItem(INBOX_DONE_KEY, JSON.stringify(list.slice(-500))); } catch (e) {} };
+
+    const inboxKey = (item) => String(item.id || (item.ts || '') + '|' + (item.name || '') + '|' + (item.text || item.message || ''));
+
+    const fetchInbox = async () => {
+        const site = adminData.site || {};
+        const url = String(site.inboxUrl || site.webhookUrl || '').trim();
+        if (!url) {
+            window.ObrazToast && window.ObrazToast.show('Укажите «URL чтения заявок и отзывов» в настройках или на вкладке «Сайт»');
+            return;
+        }
+        window.ObrazToast && window.ObrazToast.show('Загружаю данные с сервера…');
+        try {
+            const res = await fetch(url, { method: 'GET', cache: 'no-store' });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const json = await res.json();
+            const raw = Array.isArray(json) ? json : (Array.isArray(json.items) ? json.items : []);
+            inboxItems = raw.map((it) => {
+                const copy = Object.assign({}, it);
+                copy._kind = copy._kind || copy._type || ((copy.text && !copy.contact) ? 'review' : 'request');
+                copy._key = inboxKey(copy);
+                return copy;
+            });
+            inboxFetchedAt = Date.now();
+            updateUI();
+            window.ObrazToast && window.ObrazToast.show('Получено записей с сервера: ' + inboxItems.length);
+        } catch (err) {
+            window.ObrazToast && window.ObrazToast.show('Не удалось загрузить с сервера: ' + (err.message || err) + ' (проверьте доступ и CORS веб-приложения)');
+        }
+    };
+
+    const moderateInboxReview = (idx, action) => {
+        const item = inboxItems[idx];
+        if (!item) return;
+        if (action === 'reject') {
+            markInboxDone(item._key);
+            updateUI();
+            window.ObrazToast && window.ObrazToast.show('Отзыв отклонён');
+            return;
+        }
+        if (action === 'publish') {
+            pushHistory('inbox-review');
+            if (!Array.isArray(adminData.reviewsPage.items)) adminData.reviewsPage.items = [];
+            adminData.reviewsPage.items.push({
+                name: item.name || 'Клиент',
+                role: item.role || '',
+                rating: Number(item.rating) || 5,
+                text: item.text || item.message || '',
+                status: 'published'
+            });
+            markInboxDone(item._key);
+            hasChanges = dirtyNow();
+            scheduleDraftSave();
+            updateUI();
+            window.ObrazToast && window.ObrazToast.show('Отзыв добавлен в опубликованные — нажмите «Опубликовать на сайте»');
+        }
+    };
+
+    const restoreVersion = (idx) => {
+        const list = readVersions();
+        const v = list[idx];
+        if (!v) return;
+        if (!confirm('Восстановить версию от ' + fmtDate(new Date(v.ts).toISOString()) + ' в черновик? Текущие правки останутся в истории.')) return;
+        pushHistory('restore-version');
+        try {
+            adminData = stripMeta(mergeDefaults(defaultsSnapshot(), JSON.parse(v.snap)));
+            hasChanges = dirtyNow();
+            scheduleDraftSave();
+            updateUI();
+            window.ObrazToast && window.ObrazToast.show('Версия восстановлена в черновик — проверьте и опубликуйте');
+        } catch (e) {
+            window.ObrazToast && window.ObrazToast.show('Не удалось восстановить версию');
+        }
+    };
+
+    const duplicateItem = (arrPath, idx) => {
+        const arr = getByPath(adminData, arrPath);
+        if (!Array.isArray(arr) || !arr[idx]) return;
+        pushHistory('duplicate:' + arrPath);
+        const copy = JSON.parse(JSON.stringify(arr[idx]));
+        arr.splice(idx + 1, 0, copy);
+        hasChanges = dirtyNow();
+        scheduleDraftSave();
+        updateUI();
+        window.ObrazToast && window.ObrazToast.show('Карточка продублирована');
+    };
+
+    const injectDuplicateButtons = () => {
+        formContainer.querySelectorAll('.admin-card-item[data-arr][data-idx]').forEach(card => {
+            const actions = card.querySelector('.admin-card-item__actions');
+            if (!actions || actions.querySelector('[data-dup-arr]')) return;
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.title = 'Дублировать карточку';
+            b.setAttribute('data-dup-arr', card.dataset.arr);
+            b.setAttribute('data-dup-idx', card.dataset.idx);
+            b.textContent = '⧉';
+            actions.insertBefore(b, actions.querySelector('[data-del], .admin-btn-del'));
+        });
+    };
+
+    const updateRequestBadge = () => {
+        const opt = pageSelect ? pageSelect.querySelector('option[value="requests"]') : null;
+        if (!opt) return;
+        const localNew = loadRequests().filter(r => !r.status || r.status === 'new').length;
+        const meta = readInboxMeta();
+        const done = readInboxDone();
+        const serverNew = inboxItems.filter(it => it._kind === 'request' && !done.includes(it._key) && ((meta[it._key] && meta[it._key].status) || 'new') === 'new').length;
+        const total = localNew + serverNew;
+        opt.textContent = 'Заявки с сайта' + (total ? ' (' + total + ')' : '');
+    };
+
+    const renderContactActions = (name, contact) => {
+        const c = String(contact || '').trim();
+        if (!c) return '';
+        const text = encodeURIComponent('Здравствуйте, ' + (name || '') + '! Спасибо за заявку на сайте «Абсолем ПроРост». Подскажите, когда вам удобно обсудить запрос?');
+        const out = [];
+        if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c)) {
+            out.push(`<a class="btn btn--ghost admin-tool-btn" href="mailto:${esc(c)}?subject=${encodeURIComponent('Заявка с сайта «Абсолем ПроРост»')}&body=${text}">Написать на e-mail</a>`);
+        } else {
+            const tg = c.match(/(?:t\.me\/|@)([A-Za-z0-9_]{3,})/);
+            if (tg) out.push(`<a class="btn btn--ghost admin-tool-btn" href="https://t.me/${esc(tg[1])}" target="_blank" rel="noopener">Написать в Telegram</a>`);
+            const digits = c.replace(/[^\d]/g, '');
+            if (digits.length >= 10) out.push(`<a class="btn btn--ghost admin-tool-btn" href="https://wa.me/${digits}?text=${text}" target="_blank" rel="noopener">Написать в WhatsApp</a>`);
+        }
+        return out.length ? `<div class="admin-req-actions">${out.join('')}</div>` : '';
     };
 
     const buildOverviewHtml = () => {
@@ -1066,6 +2240,7 @@
                     </div>
                     <div class="admin-overview__actions">
                         <button type="button" class="btn btn--primary" data-pub-action="publish">Опубликовать на сайте</button>
+                        <button type="button" class="btn btn--ghost" data-pub-action="site-check">Проверить сайт</button>
                         <button type="button" class="btn btn--ghost" data-goto-page="settings">Настройки публикации</button>
                     </div>
                 </div>
@@ -1110,6 +2285,12 @@
                         ? `<ul class="admin-warn-list">${warnings.map(w => `<li><span>${esc(w.text)}</span> <button type="button" class="admin-link-btn" ${w.attr}>${esc(w.label)}</button></li>`).join('')}</ul>`
                         : '<p class="admin-ok">Всё настроено: публикация и доставка заявок работают.</p>'}
                 </div>
+                ${siteCheckRunning ? '<div class="admin-panel"><p class="admin-hint">Проверяю сайт…</p></div>' : ''}
+                ${siteCheckResults ? `<div class="admin-panel"><h3 class="admin-panel__title">Результат проверки сайта</h3>${renderSiteCheckResults()}</div>` : ''}
+                <div class="admin-panel">
+                    <h3 class="admin-panel__title">История версий <span class="admin-hint">(последние 10 снимков)</span></h3>
+                    ${renderVersionsList()}
+                </div>
                 <div class="admin-panel">
                     <h3 class="admin-panel__title">Как это работает</h3>
                     <ol class="admin-how">
@@ -1137,7 +2318,11 @@
                     <label class="form__label">Ветка<input type="text" id="pubBranch" class="form__input" value="${esc(cfg.branch)}" autocomplete="off"></label>
                     <label class="form__label">Файл<input type="text" id="pubPath" class="form__input" value="${esc(cfg.path)}" autocomplete="off"></label>
                     <label class="form__label">GitHub-токен (fine-grained, Contents: Read and write)<input type="password" id="pubToken" class="form__input" value="${esc(cfg.token)}" placeholder="github_pat_…" autocomplete="off"></label>
-                    <label class="admin-check"><input type="checkbox" id="pubShowToken"> Показать токен</label>
+                    <div class="admin-check-row">
+                        <label class="admin-check"><input type="checkbox" id="pubShowToken"> Показать токен</label>
+                        <label class="admin-check"><input type="checkbox" id="pubRememberToken" ${cfg.rememberToken ? 'checked' : ''}> Запомнить токен на этом устройстве</label>
+                    </div>
+                    <p class="admin-hint">По умолчанию токен хранится только до закрытия браузера (sessionStorage) и не попадает на сайт.</p>
                     <p class="admin-hint">Где взять: GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token. Repository access: только <strong>${esc(cfg.owner)}/${esc(cfg.repo)}</strong>. Permissions → Repository permissions → <strong>Contents: Read and write</strong>. Скопируйте токен и вставьте сюда.</p>
                     <div class="admin-settings__row">
                         <button type="button" class="btn btn--ghost" data-pub-action="save-token">Сохранить настройки</button>
@@ -1147,13 +2332,20 @@
                     </div>
                     <div id="pubStatus" class="admin-pub-status">${meta && meta.updatedAt ? 'На сайте версия от ' + esc(fmtDate(meta.updatedAt)) : ''}${cfg.lastCommit ? ' · последний коммит ' + esc(cfg.lastCommit) : ''}</div>
                     <p class="admin-hint">Запасной вариант без токена: «Скачать data.json», затем на GitHub открыть файл <code>data.json</code> → «Edit» → вставить содержимое скачанного файла → Commit changes. Через 1–2 минуты сайт обновится для всех.</p>
+                    <label class="admin-check"><input type="checkbox" id="hideAdminTrigger" ${localStorage.getItem(HIDE_TRIGGER_KEY) === '1' ? 'checked' : ''}> Скрыть кнопку входа (⚙) на страницах сайта</label>
+                    <p class="admin-hint">Если кнопка скрыта, админка открывается сочетанием <kbd>Ctrl + Shift + A</kbd> или ссылкой <code>?admin=1</code> / <code>?edit=1</code>.</p>
                 </section>
                 <section class="admin-panel">
                     <h3 class="admin-panel__title">Доставка заявок и отзывов</h3>
                     <p class="admin-note" style="margin-top:0;">Эти поля сохраняются в data.json и публикуются вместе с сайтом. Формы отправляют заявки на указанный e-mail через FormSubmit или на ваш webhook.</p>
                     <label class="form__label">E-mail для заявок (FormSubmit)<input type="email" class="form__input" data-bind="site.formEmail" value="${esc(site.formEmail || '')}" placeholder="name@example.ru"></label>
                     <label class="form__label">Webhook URL (Google Apps Script, Cloudflare Worker, Make и т.п.)<input type="url" class="form__input" data-bind="site.webhookUrl" value="${esc(site.webhookUrl || '')}" placeholder="https://…"></label>
-                    <p class="admin-hint">FormSubmit при первой отправке пришлёт на e-mail письмо активации — подтвердите его, и заявки начнут приходить. Webhook получает POST с JSON: _type (request/review), name, contact, message и т.д. Если указаны оба канала, используется webhook, а при ошибке — e-mail.</p>
+                    <label class="form__label">URL чтения заявок и отзывов (JSON, необязательно)<input type="url" class="form__input" data-bind="site.inboxUrl" value="${esc(site.inboxUrl || '')}" placeholder="https://script.google.com/macros/s/…/exec"></label>
+                    <p class="admin-hint">FormSubmit при первой отправке пришлёт на e-mail письмо активации — подтвердите его, и заявки начнут приходить. Webhook получает POST с JSON: _type (request/review), name, contact, message и т.д. Если указан URL чтения, админка умеет забирать заявки и отзывы с сервера (Google Таблица/Telegram-прокси).</p>
+                    <div class="admin-settings__row">
+                        <button type="button" class="btn btn--ghost" data-pub-action="copy-script">Скопировать шаблон скрипта (Telegram + Google Таблица)</button>
+                    </div>
+                    <p class="admin-hint">Шаблон Google Apps Script: принимает заявки (<code>doPost</code>), пишет в таблицу, отправляет в Telegram и отдаёт список для админки (<code>doGet</code>). Вставьте его в Apps Script, укажите токен бота и chat_id, разверните как веб-приложение (доступ «всем») и вставьте URL сюда.</p>
                 </section>
                 <section class="admin-panel">
                     <h3 class="admin-panel__title">Данные и резервные копии</h3>
@@ -1205,7 +2397,9 @@
                     <label class="form__label">Плашка<input type="text" class="form__input" data-bind="hero.eyebrow" value="${esc(adminData.hero.eyebrow)}"></label>
                     <label class="form__label">Заголовок<textarea class="form__input" rows="2" data-bind="hero.title">${esc(adminData.hero.title)}</textarea></label>
                     <label class="form__label">Подзаголовок<textarea class="form__input" rows="3" data-bind="hero.text">${esc(adminData.hero.text)}</textarea></label>
-                    <label class="form__label">Фото (URL)<input type="text" class="form__input" data-bind="hero.photo" value="${esc(adminData.hero.photo)}"></label>
+                    <label class="form__label">Фото (URL)<input type="text" class="form__input" data-bind="hero.photo" value="${esc(adminData.hero.photo)}">
+                        <button type="button" class="admin-link-btn" data-open-media="hero.photo">Выбрать из медиатеки или загрузить новое</button>
+                    </label>
                     <label class="form__label">Описание фото (alt)<input type="text" class="form__input" data-bind="hero.photoAlt" value="${esc(adminData.hero.photoAlt || '')}"></label>
                     <label class="form__label">Кнопка 1<input type="text" class="form__input" data-bind="hero.primaryBtn" value="${esc(adminData.hero.primaryBtn)}"></label>
                     <label class="form__label">Кнопка 2<input type="text" class="form__input" data-bind="hero.secondaryBtn" value="${esc(adminData.hero.secondaryBtn)}"></label>
@@ -1442,11 +2636,31 @@
                     </div>
                 `;
             });
-            html += `<button class="btn btn--ghost" data-add="journalPage.items" data-add-template='{"date":"Дата","title":"Новая статья","excerpt":"Описание","body":""}' style="width:100%;">+ Добавить статью</button>`;
+            html += `<div class="admin-split-buttons">
+                <button class="btn btn--ghost" data-add="journalPage.items" data-add-template='{"date":"Дата","title":"Новая статья","excerpt":"Описание","body":""}'>+ Пустая статья</button>
+                <button class="btn btn--ghost" data-add="journalPage.items" data-add-template='{"date":"Дата","title":"Полезная статья: как выбрать ВУЗ","excerpt":"Коротко о главном: о чём статья и кому она поможет.","body":"Введение\n\nПроблема\n\nПошаговый план\n1. Первый шаг\n2. Второй шаг\n3. Третий шаг\n\nЧастые ошибки\n\nЧто делать дальше"}'>+ Шаблон «Полезная статья»</button>
+                <button class="btn btn--ghost" data-add="journalPage.items" data-add-template='{"date":"Дата","title":"Кейс: как клиент нашёл своё направление","excerpt":"Ситуация, что делали и к какому результату пришли.","body":"Ситуация\n\nС чего начали\n\nЧто делали на консультациях\n\nРезультат\n\nВывод"}'>+ Шаблон «Кейс»</button>
+            </div>`;
         } else if (currentPage === 'reviews') {
+            const pendingIdx = [];
+            (adminData.reviewsPage.items || []).forEach((it, i) => { if (it.status === 'pending') pendingIdx.push(i); });
+            const inboxDone = readInboxDone();
+            const inboxReviews = inboxItems.map((it, i) => ({ it, i })).filter(x => x.it._kind === 'review' && !inboxDone.includes(x.it._key));
+            if (pendingIdx.length || inboxReviews.length) {
+                html += `<div class="admin-panel admin-moderation"><h3 class="admin-panel__title">Очередь модерации</h3>`;
+                pendingIdx.forEach((i) => {
+                    const it = adminData.reviewsPage.items[i];
+                    html += `<div class="admin-mod-item"><div><strong>${esc(it.name || 'Без имени')}</strong> <span class="admin-pending-badge">на модерации</span><p class="admin-hint">${esc((it.text || '').slice(0, 160))}</p></div><div class="admin-mod-actions"><button type="button" class="btn btn--primary admin-tool-btn" data-review-set="published" data-review-idx="${i}">Опубликовать</button><button type="button" class="btn btn--ghost admin-tool-btn" data-review-set="rejected" data-review-idx="${i}">Отклонить</button></div></div>`;
+                });
+                inboxReviews.forEach(({ it, i }) => {
+                    html += `<div class="admin-mod-item"><div><strong>${esc(it.name || 'Без имени')}</strong> <span class="admin-pending-badge">с сервера</span><p class="admin-hint">${esc((it.text || '').slice(0, 160))}</p></div><div class="admin-mod-actions"><button type="button" class="btn btn--primary admin-tool-btn" data-inbox-review-set="publish" data-inbox-idx="${i}">Опубликовать</button><button type="button" class="btn btn--ghost admin-tool-btn" data-inbox-review-set="reject" data-inbox-idx="${i}">Отклонить</button></div></div>`;
+                });
+                html += `</div>`;
+            }
             html += `<label class="form__label">Заголовок страницы<input type="text" class="form__input" data-bind="reviewsPage.title" value="${esc(adminData.reviewsPage.title)}"></label>`;
             html += `<label class="form__label">Описание<textarea class="form__input" rows="2" data-bind="reviewsPage.text">${esc(adminData.reviewsPage.text)}</textarea></label>`;
             html += `<button type="button" class="btn btn--ghost" id="adminReviewInvite" style="width:100%;">🔗 Скопировать ссылку-приглашение для отзыва</button>`;
+            html += `<button type="button" class="btn btn--ghost" data-pub-action="fetch-inbox" style="width:100%;">Обновить отзывы с сервера</button>`;
             html += `<label class="form__label">Заголовок пустого блока<input type="text" class="form__input" data-bind="reviewsPage.emptyTitle" value="${esc(adminData.reviewsPage.emptyTitle || '')}"></label>`;
             html += `<label class="form__label">Текст пустого блока<textarea class="form__input" rows="3" data-bind="reviewsPage.emptyText">${esc(adminData.reviewsPage.emptyText || '')}</textarea></label>`;
             (adminData.reviewsPage.principles || []).forEach((pr, i) => {
@@ -1463,12 +2677,13 @@
             });
             html += `<button class="btn btn--ghost" data-add="reviewsPage.principles" data-add-template='{"title":"Принцип","text":"Описание"}' style="width:100%;">+ Добавить принцип</button>`;
             adminData.reviewsPage.items.forEach((item, i) => {
-                const pending = item.status === 'pending';
+                const status = item.status || 'published';
+                const badge = status === 'pending' ? '<span class="admin-pending-badge">на модерации</span>' : (status === 'rejected' ? '<span class="admin-pending-badge">отклонён</span>' : '');
                 html += `
                     <div class="admin-card-item" draggable="true" data-arr="reviewsPage.items" data-idx="${i}">
                         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
                             <span class="admin-card-item__handle">☰</span>
-                            <strong style="flex:1;">Отзыв ${i+1} ${pending ? '<span class="admin-pending-badge">на модерации</span>' : ''}</strong>
+                            <strong style="flex:1;">Отзыв ${i+1} ${badge}</strong>
                             <div class="admin-card-item__actions">
                                 <button data-move="up" data-arr="reviewsPage.items" data-idx="${i}">↑</button>
                                 <button data-move="down" data-arr="reviewsPage.items" data-idx="${i}">↓</button>
@@ -1479,9 +2694,11 @@
                         <label class="form__label">Роль<input type="text" class="form__input" data-bind="reviewsPage.items.${i}.role" value="${esc(item.role || '')}"></label>
                         <label class="form__label">Рейтинг<input type="number" min="1" max="5" class="form__input" data-bind="reviewsPage.items.${i}.rating" value="${esc(item.rating || 5)}"></label>
                         <label class="form__label">Текст<textarea class="form__input" rows="3" data-bind="reviewsPage.items.${i}.text">${esc(item.text || '')}</textarea></label>
+                        <label class="form__label">Ответ на отзыв (показывается на сайте под отзывом)<textarea class="form__input" rows="2" data-bind="reviewsPage.items.${i}.reply">${esc(item.reply || '')}</textarea></label>
                         <label class="form__label">Статус<select class="form__input" data-bind="reviewsPage.items.${i}.status">
-                            <option value="published" ${!pending ? 'selected' : ''}>Опубликован</option>
-                            <option value="pending" ${pending ? 'selected' : ''}>На модерации (скрыт с сайта)</option>
+                            <option value="published" ${status === 'published' ? 'selected' : ''}>Опубликован</option>
+                            <option value="pending" ${status === 'pending' ? 'selected' : ''}>На модерации (скрыт с сайта)</option>
+                            <option value="rejected" ${status === 'rejected' ? 'selected' : ''}>Отклонён (скрыт с сайта)</option>
                         </select></label>
                     </div>
                 `;
@@ -1493,31 +2710,50 @@
             const site = adminData.site || {};
             const emailPlaceholder = /@example\.(com|org|net)$/i.test(site.email || '');
             const deliveryOn = !!(site.webhookUrl || site.formEmail || (!emailPlaceholder && site.email));
+            const inboxUrl = String(site.inboxUrl || '').trim();
+            const inboxMeta = readInboxMeta();
+            const inboxDone = readInboxDone();
+            const doneSet = new Set(inboxDone);
+            const serverReqs = inboxItems.map((it, i) => ({ it, i })).filter(x => x.it._kind === 'request' && !doneSet.has(x.it._key));
             html += `<div class="admin-note">${deliveryOn
-                ? 'Настоящие заявки со всех устройств приходят на ' + esc(site.formEmail || site.email) + (site.webhookUrl ? ' и ваш webhook' : '') + '. Ниже — копии заявок, отправленных с этого браузера, для проверки.'
-                : '⚠ Доставка заявок ещё не настроена — заявки с других устройств до вас не дойдут. Укажите e-mail для заявок в «Публикация и настройки» или на вкладке «Сайт».'}</div>`;
-            if (!reqs.length) {
-                html += `<div class="admin-empty">Пока нет заявок в этом браузере. Отправьте тестовую заявку с формы на сайте — она появится здесь.</div>`;
-            } else {
-                html += `
-                    <div class="admin-req-toolbar">
-                        <input type="search" id="adminReqSearch" class="form__input" placeholder="Поиск по заявкам…" value="${esc(requestQuery)}">
-                        <select id="adminReqFilter" class="form__input" style="width:auto;">
-                            <option value="all" ${requestFilter === 'all' ? 'selected' : ''}>Все</option>
-                            <option value="new" ${requestFilter === 'new' ? 'selected' : ''}>Новые</option>
-                            <option value="in_progress" ${requestFilter === 'in_progress' ? 'selected' : ''}>В работе</option>
-                            <option value="done" ${requestFilter === 'done' ? 'selected' : ''}>Обработаны</option>
-                        </select>
-                        <button type="button" class="btn btn--ghost" id="adminReqExport">Экспорт CSV</button>
-                        <span id="adminReqCount" class="admin-search-info"></span>
-                    </div>`;
-                const stLabels = { new: 'Новая', in_progress: 'В работе', done: 'Обработана' };
+                ? 'Заявки со всех устройств приходят на ' + esc(site.formEmail || site.email) + (site.webhookUrl ? ' и ваш webhook' : '') + '.'
+                : '⚠ Доставка заявок не настроена — заявки с других устройств до вас не дойдут. Укажите e-mail для заявок или webhook в «Публикация и настройки».'}</div>`;
+            html += `<div class="admin-req-toolbar">
+                <input type="search" id="adminReqSearch" class="form__input" placeholder="Поиск по заявкам…" value="${esc(requestQuery)}">
+                <select id="adminReqFilter" class="form__input" style="width:auto;">
+                    <option value="all" ${requestFilter === 'all' ? 'selected' : ''}>Все статусы</option>
+                    <option value="new" ${requestFilter === 'new' ? 'selected' : ''}>Новые</option>
+                    <option value="in_progress" ${requestFilter === 'in_progress' ? 'selected' : ''}>В работе</option>
+                    <option value="done" ${requestFilter === 'done' ? 'selected' : ''}>Обработаны</option>
+                </select>
+                <select id="adminReqRole" class="form__input" style="width:auto;">
+                    <option value="all" ${requestRole === 'all' ? 'selected' : ''}>Все роли</option>
+                    <option value="parent" ${requestRole === 'parent' ? 'selected' : ''}>Родитель</option>
+                    <option value="teen" ${requestRole === 'teen' ? 'selected' : ''}>Подросток</option>
+                    <option value="student" ${requestRole === 'student' ? 'selected' : ''}>Студент</option>
+                    <option value="adult" ${requestRole === 'adult' ? 'selected' : ''}>Взрослый</option>
+                </select>
+                <button type="button" class="btn btn--ghost admin-tool-btn" id="adminReqExport">Экспорт CSV</button>
+                <button type="button" class="btn btn--ghost admin-tool-btn" data-pub-action="fetch-inbox">${inboxUrl ? 'Загрузить с сервера' : 'Настроить сервер'}</button>
+                <span id="adminReqCount" class="admin-search-info"></span>
+            </div>`;
+            if (inboxUrl && inboxFetchedAt) {
+                html += `<div class="admin-hint" style="margin:0;">Данные с сервера обновлены: ${esc(fmtDate(new Date(inboxFetchedAt).toISOString()))} · всего записей: ${inboxItems.length}</div>`;
+            } else if (inboxUrl) {
+                html += `<div class="admin-hint" style="margin:0;">Сервер опрашивается по кнопке «Загрузить с сервера».</div>`;
+            }
+            const stLabels = { new: 'Новая', in_progress: 'В работе', done: 'Обработана' };
+            if (!reqs.length && !serverReqs.length) {
+                html += `<div class="admin-empty">Пока нет заявок. Отправьте тестовую заявку с формы на сайте или загрузите данные с сервера.</div>`;
+            }
+            if (reqs.length) {
+                html += `<h3 class="admin-panel__title" style="margin-top:4px;">С этого браузера (тестовые)</h3>`;
                 reqs.forEach((r, i) => {
                     const when = r.ts ? new Date(r.ts).toLocaleString('ru-RU') : '';
                     const roleLabel = { parent: 'Родитель', teen: 'Подросток', student: 'Студент', adult: 'Взрослый' }[r.role] || r.role || '—';
                     const status = r.status || 'new';
                     html += `
-                        <div class="admin-card-item admin-request" data-req-state="${esc(status)}">
+                        <div class="admin-card-item admin-request" data-req-state="${esc(status)}" data-req-role="${esc(r.role || '')}">
                             <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
                                 <div>
                                     <strong>${esc(r.name || 'Без имени')}</strong>
@@ -1526,6 +2762,7 @@
                                 <button class="admin-btn-del" data-del-request="${i}">Удалить</button>
                             </div>
                             <div class="admin-request__contact"><strong>Контакт:</strong> ${esc(r.contact || '—')} <button type="button" class="admin-link-btn" data-req-copy="${i}">копировать</button></div>
+                            ${renderContactActions(r.name, r.contact)}
                             ${r.message ? `<div class="admin-request__msg">${esc(r.message)}</div>` : ''}
                             <div class="admin-req-row">
                                 <label class="form__label" style="flex:1;">Статус
@@ -1541,6 +2778,38 @@
                     `;
                 });
                 html += `<button class="btn btn--ghost" id="adminClearRequests" style="width:100%;">Очистить все локальные заявки</button>`;
+            }
+            if (serverReqs.length) {
+                html += `<h3 class="admin-panel__title" style="margin-top:4px;">С сервера (все устройства)</h3>`;
+                serverReqs.forEach(({ it, i }) => {
+                    const meta = inboxMeta[it._key] || {};
+                    const status = meta.status || 'new';
+                    const when = it.ts ? new Date(it.ts).toLocaleString('ru-RU') : '';
+                    const roleLabel = { parent: 'Родитель', teen: 'Подросток', student: 'Студент', adult: 'Взрослый' }[it.role] || it.role || '—';
+                    html += `
+                        <div class="admin-card-item admin-request admin-request--server" data-req-state="${esc(status)}" data-req-role="${esc(it.role || '')}">
+                            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                                <div>
+                                    <strong>${esc(it.name || 'Без имени')}</strong>
+                                    <div class="admin-request__meta">${esc(when)} · ${esc(roleLabel)} · <span class="admin-pending-badge">с сервера</span></div>
+                                </div>
+                            </div>
+                            <div class="admin-request__contact"><strong>Контакт:</strong> ${esc(it.contact || '—')} <button type="button" class="admin-link-btn" data-inbox-copy="${esc(it._key)}">копировать</button></div>
+                            ${renderContactActions(it.name, it.contact)}
+                            ${it.message ? `<div class="admin-request__msg">${esc(it.message)}</div>` : ''}
+                            <div class="admin-req-row">
+                                <label class="form__label" style="flex:1;">Статус
+                                    <select class="form__input" data-inbox-req-status="${esc(it._key)}">
+                                        ${Object.keys(stLabels).map(k => `<option value="${k}" ${status === k ? 'selected' : ''}>${stLabels[k]}</option>`).join('')}
+                                    </select>
+                                </label>
+                                <label class="form__label" style="flex:1;">Заметка
+                                    <input type="text" class="form__input" data-inbox-req-note="${esc(it._key)}" value="${esc(meta.note || '')}" placeholder="Например: договорились на вторник">
+                                </label>
+                            </div>
+                        </div>
+                    `;
+                });
             }
         } else if (currentPage === 'documents') {
             html += `<label class="form__label">Заголовок страницы<input type="text" class="form__input" data-bind="documentsPage.title" value="${esc(adminData.documentsPage.title)}"></label>`;
@@ -1585,6 +2854,12 @@
         } else if (currentPage === 'settings') {
             currentSection = 'settings';
             html += buildSettingsHtml();
+        } else if (currentPage === 'seo') {
+            currentSection = 'seo';
+            html += buildSeoHtml();
+        } else if (currentPage === 'media') {
+            currentSection = 'media';
+            html += buildMediaHtml();
         }
 
         html += '</div>';
@@ -1600,9 +2875,21 @@
             });
         });
 
+        formContainer.querySelectorAll('[data-seo-page]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                seoPage = btn.dataset.seoPage;
+                renderEditor();
+            });
+        });
+
+        if (currentPage === 'media') {
+            bindMediaControls(formContainer, false);
+        }
+
         formContainer.querySelectorAll('[data-bind]').forEach(input => {
             input.addEventListener('input', (e) => {
                 updateData(e.target.dataset.bind, e.target.value);
+                if ((e.target.dataset.bind || '').startsWith('seo.pages.')) updateSeoCounters();
             });
             if (input.tagName === 'SELECT') {
                 input.addEventListener('change', (e) => {
@@ -1674,11 +2961,17 @@
             });
         });
 
-        if (searchRow) searchRow.style.display = (currentPage === 'overview' || currentPage === 'settings' || currentPage === 'requests') ? 'none' : '';
+        const servicePage = currentPage === 'overview' || currentPage === 'settings' || currentPage === 'requests' || currentPage === 'media';
+        if (searchRow) searchRow.style.display = servicePage ? 'none' : '';
+        const globalBox = document.getElementById('adminGlobalResults');
+        if (globalBox && servicePage) { globalBox.hidden = true; }
         const secResetBtn = document.getElementById('adminSectionReset');
-        if (secResetBtn) secResetBtn.style.display = (currentPage === 'overview' || currentPage === 'settings' || currentPage === 'requests') ? 'none' : '';
+        if (secResetBtn) secResetBtn.style.display = (servicePage || currentPage === 'seo') ? 'none' : '';
         applyFieldFilter();
         if (currentPage === 'requests') applyRequestFilter();
+        if (currentPage === 'seo') updateSeoCounters();
+        injectDuplicateButtons();
+        updateRequestBadge();
         updateHistoryButtons();
     };
 
@@ -1880,6 +3173,19 @@
                 <h2 class="pv-title">${hasChanges ? 'Есть неопубликованные изменения' : 'Опубликованная версия'}</h2>
                 <p class="pv-text">На сайте: ${esc(meta && meta.updatedAt ? fmtDate(meta.updatedAt) : '—')}</p>
                 <p class="pv-muted">Кнопка «Опубликовать» обновляет data.json в GitHub — новую версию получают все посетители.</p>
+            `);
+        } else if (currentPage === 'seo') {
+            const seoPages = (d.seo && d.seo.pages) || {};
+            const cur = seoPages[seoPage] || {};
+            html = block('SEO', `
+                <h2 class="pv-title">${esc(cur.title || 'Без заголовка')}</h2>
+                <p class="pv-text">${esc(cur.description || '')}</p>
+                <p class="pv-muted">og:image — ${esc(cur.ogImage || 'не задана')}</p>
+            `);
+        } else if (currentPage === 'media') {
+            html = block('Медиафайлы', `
+                <h2 class="pv-title">Медиатека</h2>
+                <p class="pv-text">Изображения из assets/images/. Загрузка и выбор — в левой колонке.</p>
             `);
         } else if (currentPage === 'requests') {
             const reqs = loadRequests();

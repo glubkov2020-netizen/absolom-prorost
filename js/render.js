@@ -31,7 +31,7 @@
                 d.hero, d.about, d.audience?.items, d.guarantees?.items,
                 d.directions, d.services, d.process, d.result, d.faq,
                 d.quiz, d.reviewsPage, d.journalPage, d.documentsPage,
-                d.aboutPage, d.contact, d.site, d.marquee
+                d.aboutPage, d.contact, d.site, d.marquee, d.seo
             ]);
         } catch (e) { return String(Math.random()); }
     };
@@ -202,6 +202,7 @@
                 <span class="review-card__quote" aria-hidden="true">“</span>
                 <div class="review-card__stars">${'★'.repeat(r.rating || 5)}</div>
                 <p class="review-card__text">${esc(r.text)}</p>
+                ${r.reply ? `<div class="review-card__reply"><strong>Ответ:</strong> ${esc(r.reply)}</div>` : ''}
                 <div class="review-card__author">
                     <div class="review-card__avatar">${esc((r.name || '?').charAt(0))}</div>
                     <div>
@@ -343,6 +344,7 @@
                 <span class="review-card__quote" aria-hidden="true">“</span>
                 <div class="review-card__stars">${'★'.repeat(it.rating || 5)}</div>
                 <p class="review-card__text">${esc(it.text)}</p>
+                ${it.reply ? `<div class="review-card__reply"><strong>Ответ:</strong> ${esc(it.reply)}</div>` : ''}
                 <div class="review-card__author">
                     <div class="review-card__avatar">${esc((it.name || '?').charAt(0))}</div>
                     <div>
@@ -392,12 +394,46 @@
     };
 
     // ========== ГЛАВНЫЙ РЕНДЕР ==========
+    const PAGE_KEY_BY_FILE = { '': 'index', 'index.html': 'index', 'about.html': 'about', 'journal.html': 'journal', 'reviews.html': 'reviews', 'documents.html': 'documents' };
+    const upsertMeta = (attr, key, content) => {
+        if (!content && content !== '') return;
+        let el = document.head.querySelector(`meta[${attr}="${key}"]`);
+        if (!el) {
+            el = document.createElement('meta');
+            el.setAttribute(attr, key);
+            document.head.appendChild(el);
+        }
+        el.setAttribute('content', content);
+    };
+
+    const renderSeo = (d) => {
+        const key = PAGE_KEY_BY_FILE[location.pathname.split('/').pop() || ''];
+        const seo = d.seo && d.seo.pages && key ? d.seo.pages[key] : null;
+        if (!seo) return;
+        if (seo.title) document.title = seo.title;
+        if (seo.description) upsertMeta('name', 'description', seo.description);
+        if (seo.ogTitle) upsertMeta('property', 'og:title', seo.ogTitle);
+        if (seo.ogDescription) upsertMeta('property', 'og:description', seo.ogDescription);
+        upsertMeta('name', 'twitter:card', 'summary_large_image');
+        if (seo.ogTitle) upsertMeta('name', 'twitter:title', seo.ogTitle);
+        if (seo.ogDescription) upsertMeta('name', 'twitter:description', seo.ogDescription);
+        if (seo.ogImage) {
+            let abs = seo.ogImage;
+            try { abs = new URL(seo.ogImage, location.href).href; } catch (e) {}
+            upsertMeta('property', 'og:image', abs);
+            upsertMeta('name', 'twitter:image', abs);
+        }
+        const canonical = location.origin + location.pathname;
+        upsertMeta('property', 'og:url', canonical);
+    };
+
     const renderAll = () => {
         if (!window.ObrazStore) return;
         const d = window.ObrazStore.load();
         const h = cheapHash(d);
         if (h === lastHash) return;
         lastHash = h;
+        renderSeo(d);
         renderHeader(d);
         renderHero(d);
         renderMarquee(d);

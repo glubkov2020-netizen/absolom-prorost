@@ -31,3 +31,27 @@
         map.forEach((_, sec) => obs.observe(sec));
     }
 })();
+
+(function () {
+    // Подставляем реальные контакты из data.json в текст документа
+    const apply = (site) => {
+        if (!site) return;
+        const email = String(site.email || '').trim();
+        const whatsapp = String(site.whatsapp || '').trim();
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        const nodes = [];
+        while (walker.nextNode()) nodes.push(walker.currentNode);
+        nodes.forEach((node) => {
+            if (email && !/@example\./i.test(email)) node.nodeValue = node.nodeValue.replace(/hello@example\.com/gi, email);
+        });
+        document.querySelectorAll('a[href]').forEach((a) => {
+            const href = a.getAttribute('href') || '';
+            if (email && !/@example\./i.test(email) && /^mailto:hello@example\.com/i.test(href)) a.setAttribute('href', 'mailto:' + email);
+            if (whatsapp && /wa\.me\/79000000000/i.test(href)) a.setAttribute('href', whatsapp);
+        });
+    };
+    fetch('../../data.json?t=' + Date.now(), { cache: 'no-store' })
+        .then((r) => r.ok ? r.json() : null)
+        .then((d) => { if (d && d.site) apply(d.site); })
+        .catch(() => {});
+})();

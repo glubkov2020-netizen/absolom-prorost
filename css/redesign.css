@@ -1752,3 +1752,16 @@ img { background: var(--color-bg-alt); }
     #pdfModal .modal__panel { padding: 18px 12px 14px; max-height: 94vh; }
     #pdfModal .doc-viewer { height: 66vh; }
 }
+
+/* Ответ на отзыв */
+.review-card__reply {
+    margin: 0 0 14px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--color-bg-alt);
+    border-left: 3px solid var(--color-accent);
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--color-text);
+}
+.review-card__reply strong { color: var(--color-dark); }

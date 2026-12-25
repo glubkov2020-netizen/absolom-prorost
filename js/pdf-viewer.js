@@ -128,6 +128,29 @@
         });
     };
 
+    const applyContacts = (root) => {
+        let site = null;
+        try { site = window.ObrazStore && window.ObrazStore.load ? window.ObrazStore.load().site : null; } catch (e) {}
+        if (!site) return;
+        const email = String(site.email || '').trim();
+        const whatsapp = String(site.whatsapp || '').trim();
+        const replaceText = (node) => {
+            if (node.nodeType === 3) {
+                let v = node.nodeValue;
+                if (email && !/@example\./i.test(email)) v = v.replace(/hello@example\.com/gi, email);
+                node.nodeValue = v;
+            } else if (node.nodeType === 1) {
+                if (node.tagName === 'A') {
+                    const href = node.getAttribute('href') || '';
+                    if (email && !/@example\./i.test(email) && /^mailto:hello@example\.com/i.test(href)) node.setAttribute('href', 'mailto:' + email);
+                    if (whatsapp && /wa\.me\/79000000000/i.test(href)) node.setAttribute('href', whatsapp);
+                }
+                Array.from(node.childNodes).forEach(replaceText);
+            }
+        };
+        replaceText(root);
+    };
+
     const renderDoc = (html, docUrl) => {
         const parsed = new DOMParser().parseFromString(html, 'text/html');
         parsed.querySelectorAll('script').forEach((s) => s.remove());
@@ -135,6 +158,7 @@
 
         const body = parsed.body;
         rewriteUrls(body, docUrl);
+        applyContacts(body);
 
         const sh = ensureShadow();
         sh.innerHTML = `<style>${shadowVars}</style>
