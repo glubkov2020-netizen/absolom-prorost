@@ -3,7 +3,9 @@ window.OBRAZ_DEFAULTS = {
         title: "Абсолем ПроРост",
         telegram: "https://t.me/absolom_prorost",
         whatsapp: "https://wa.me/79000000000",
-        email: "hello@example.com"
+        email: "hello@example.com",
+        formEmail: "",
+        webhookUrl: ""
     },
     marquee: {
         items: [

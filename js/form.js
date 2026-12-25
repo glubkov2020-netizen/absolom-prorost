@@ -54,6 +54,39 @@
         } catch (e) {}
     };
 
+    // Доставка заявки/отзыва владельцу сайта.
+    // 1) webhookUrl (Google Apps Script, Cloudflare Worker, Make и т.п.) — POST JSON;
+    // 2) иначе FormSubmit AJAX на formEmail / site.email (кроме заглушки example.com).
+    // Возвращает true, только если сервис подтвердил приём.
+    const deliverLead = async (payload) => {
+        const s = site();
+        const webhook = String(s.webhookUrl || '').trim();
+        const rawEmail = String(s.formEmail || '').trim() || String(s.email || '').trim();
+        const email = /@example\.(com|org|net)$/i.test(rawEmail) || !/@/.test(rawEmail) ? '' : rawEmail;
+
+        if (webhook) {
+            try {
+                const res = await fetch(webhook, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+                if (res.ok) return true;
+            } catch (e) {}
+        }
+        if (email) {
+            try {
+                const res = await fetch('https://formsubmit.co/ajax/' + encodeURIComponent(email), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify(Object.assign({ _captcha: 'false', _template: 'table' }, payload))
+                });
+                if (res.ok) return true;
+            } catch (e) {}
+        }
+        return false;
+    };
+
     const contactForm = document.getElementById('contactForm');
     if (contactForm) {
         const FIELDS = ['name', 'contact', 'role', 'message'];
@@ -103,19 +136,36 @@
             btn.disabled = true;
             btn.innerHTML = 'Отправляю…';
 
-            setTimeout(() => {
+            const payload = Object.assign({
+                _type: 'request',
+                _subject: 'Новая заявка с сайта: ' + name,
+                page: location.pathname,
+                ts: new Date().toISOString()
+            }, data);
+
+            (async () => {
+                const sent = await deliverLead(payload);
                 btn.disabled = false;
                 btn.innerHTML = orig;
                 saveRequest(data);
-                showSuccess(contactForm, {
-                    title: 'Спасибо, ' + name + '! Заявка отправлена',
-                    text: 'Я свяжусь с вами в течение рабочего дня, чтобы обсудить запрос и подобрать удобный формат. Если хочется ответа быстрее — напишите в Telegram.',
-                    withContacts: true
-                });
-                toast('Заявка отправлена! Я свяжусь с вами в ближайшее время.');
-                contactForm.reset();
-                clearDraft();
-            }, 700);
+                if (sent) {
+                    showSuccess(contactForm, {
+                        title: 'Спасибо, ' + name + '! Заявка отправлена',
+                        text: 'Я свяжусь с вами в течение рабочего дня, чтобы обсудить запрос и подобрать удобный формат. Если хочется ответа быстрее — напишите в Telegram.',
+                        withContacts: true
+                    });
+                    toast('Заявка отправлена! Я свяжусь с вами в ближайшее время.');
+                    contactForm.reset();
+                    clearDraft();
+                } else {
+                    showSuccess(contactForm, {
+                        title: 'Почти готово, ' + name + '!',
+                        text: 'Автоматическая отправка сейчас недоступна. Напишите, пожалуйста, в Telegram или на почту — так заявка точно дойдёт, а я отвечу быстрее.',
+                        withContacts: true
+                    });
+                    toast('Не удалось отправить автоматически — напишите в Telegram или на почту.');
+                }
+            })();
         });
     }
 
@@ -169,6 +219,29 @@
 
     const reviewForm = document.getElementById('reviewForm');
     if (reviewForm) {
+        // Предзаполнение по ссылке-приглашению: reviews.html?review=1&name=Анна&role=...
+        try {
+            const qp = new URLSearchParams(location.search);
+            if (qp.has('review') || qp.has('name')) {
+                const nEl = reviewForm.querySelector('[name="name"]');
+                const rEl = reviewForm.querySelector('[name="role"]');
+                const nameQ = qp.get('name') || '';
+                const roleQ = qp.get('role') || '';
+                if (nEl && nameQ) nEl.value = nameQ;
+                if (rEl && roleQ) rEl.value = roleQ;
+                if (qp.has('review')) {
+                    setTimeout(() => {
+                        try {
+                            const y = reviewForm.getBoundingClientRect().top + window.scrollY - 100;
+                            window.scrollTo({ top: y, behavior: 'smooth' });
+                        } catch (err) {}
+                        reviewForm.classList.add('is-highlight');
+                        setTimeout(() => reviewForm.classList.remove('is-highlight'), 1800);
+                    }, 350);
+                }
+            }
+        } catch (e) {}
+
         reviewForm.addEventListener('submit', (e) => {
             e.preventDefault();
             const fd = new FormData(reviewForm);
@@ -178,25 +251,41 @@
             const text = (fd.get('message') || '').toString().trim();
             if (!name || !text) { toast('Пожалуйста, заполните имя и текст отзыва.'); return; }
 
-            const d = window.ObrazStore.load();
-            d.reviewsPage.items.push({ name, role, rating, text, status: 'pending' });
-            window.ObrazStore.save(d);
-
             const btn = reviewForm.querySelector('button[type="submit"]');
             const orig = btn.innerHTML;
             btn.disabled = true;
             btn.innerHTML = 'Отправляю…';
-            setTimeout(() => {
+
+            const payload = {
+                _type: 'review',
+                _subject: 'Новый отзыв с сайта (на модерацию)',
+                name, role, rating, text,
+                page: location.pathname,
+                ts: new Date().toISOString()
+            };
+
+            (async () => {
+                const sent = await deliverLead(payload);
                 btn.disabled = false;
                 btn.innerHTML = orig;
-                showSuccess(reviewForm, {
-                    title: 'Спасибо, ' + name + '!',
-                    text: 'Отзыв отправлен на модерацию. Он появится на сайте после согласования — если нужно что-то уточнить, я свяжусь с вами.',
-                    againLabel: 'Написать ещё один отзыв'
-                });
-                toast('Спасибо! Отзыв отправлен на модерацию.');
-                reviewForm.reset();
-            }, 600);
+                if (sent) {
+                    showSuccess(reviewForm, {
+                        title: 'Спасибо, ' + name + '!',
+                        text: 'Отзыв отправлен на модерацию. Он появится на сайте после согласования — если нужно что-то уточнить, я свяжусь с вами.',
+                        againLabel: 'Написать ещё один отзыв'
+                    });
+                    toast('Спасибо! Отзыв отправлен на модерацию.');
+                    reviewForm.reset();
+                } else {
+                    showSuccess(reviewForm, {
+                        title: 'Спасибо, ' + name + '!',
+                        text: 'Автоматическая отправка сейчас недоступна. Пришлите, пожалуйста, отзыв в Telegram или на почту — я опубликую его после согласования.',
+                        againLabel: 'Написать ещё один отзыв',
+                        withContacts: true
+                    });
+                    toast('Не удалось отправить автоматически — напишите в Telegram или на почту.');
+                }
+            })();
         });
     }
 })();
