@@ -3,10 +3,10 @@
     // Основной контент страницы рисуется без них; скрипты догружаются в простое или при первом действии.
     const inPreviewFrame = window.self !== window.top || new URLSearchParams(location.search).has('preview');
     const MODULES = [
-        { key: 'toast', src: 'js/toast.js?v=2' },
+        { key: 'toast', src: 'js/toast.js?v=3' },
         // В живом превью (iframe) и на ?preview=1 админка не нужна
-        { key: 'admin', src: 'js/admin.js?v=15' },
-        { key: 'search', src: 'js/search.js?v=4' },
+        { key: 'admin', src: 'js/admin.js?v=16' },
+        { key: 'search', src: 'js/search.js?v=5' },
         { key: 'chat', src: 'js/chatbot.js?v=7' },
         { key: 'spotlight', src: 'js/spotlight.js?v=2' }
     ].filter(m => !(m.key === 'admin' && inPreviewFrame));

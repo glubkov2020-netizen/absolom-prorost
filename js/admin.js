@@ -5,6 +5,22 @@
 
     // Пароля в коде больше нет: вход по PIN-коду, хэш которого хранится только в браузере владельца
     const PIN_KEY = 'obraz_admin_pin_v1';
+    const PIN_GUARD_KEY = 'obraz_admin_pin_guard_v1';
+    const readPinGuard = () => { try { const g = JSON.parse(localStorage.getItem(PIN_GUARD_KEY) || '{}'); return g && typeof g === 'object' ? g : {}; } catch (e) { return {}; } };
+    const savePinGuard = (g) => { try { localStorage.setItem(PIN_GUARD_KEY, JSON.stringify(g)); } catch (e) {} };
+    const pinGuardLeft = () => { const g = readPinGuard(); return g.until && g.until > Date.now() ? Math.ceil((g.until - Date.now()) / 1000) : 0; };
+    const registerPinFail = () => {
+        const g = readPinGuard();
+        g.fails = (Number(g.fails) || 0) + 1;
+        if (g.fails >= 5) {
+            const steps = [60, 120, 300, 900];
+            const sec = steps[Math.min(steps.length - 1, g.fails - 5)];
+            g.until = Date.now() + sec * 1000;
+        }
+        savePinGuard(g);
+        return g;
+    };
+    const resetPinGuard = () => { try { localStorage.removeItem(PIN_GUARD_KEY); } catch (e) {} };
     const SESSION_KEY = 'obraz_admin_session_v2';
     const LEGACY_SESSION_KEY = 'obraz_admin_session';
     const HIDE_TRIGGER_KEY = 'obraz_admin_hide_trigger';
@@ -368,7 +384,21 @@
                 <div id="adminMediaPickerBody"></div>
             </div>
         </div>`;
-    document.body.insertAdjacentHTML('beforeend', ui + helpModalHtml + tourHtml + mediaModalHtml);
+    const publishModalHtml = `
+        <div class="modal" id="adminPublishModal" aria-hidden="true">
+            <div class="modal__panel modal__panel--publish" role="dialog" aria-modal="true" aria-labelledby="adminPublishTitle">
+                <button class="modal__close" data-close="adminPublishModal" aria-label="Закрыть">×</button>
+                <p class="modal__eyebrow">Публикация</p>
+                <h2 class="modal__title" id="adminPublishTitle">Что изменится на сайте</h2>
+                <div class="admin-pubdiff" id="adminPublishDiff"></div>
+                <p class="admin-hint">Файл data.json обновится в GitHub, и через 1–2 минуты новую версию увидят все посетители.</p>
+                <div class="admin-pubdiff__actions">
+                    <button type="button" class="btn btn--ghost admin-tool-btn" id="adminPublishCancel">Отмена</button>
+                    <button type="button" class="btn btn--primary admin-tool-btn admin-tool-btn--save" id="adminPublishConfirm">Опубликовать на сайте</button>
+                </div>
+            </div>
+        </div>`;
+    document.body.insertAdjacentHTML('beforeend', ui + helpModalHtml + tourHtml + publishModalHtml + mediaModalHtml);
 
     let currentPage = 'overview';
     let currentSection = 'overview';
@@ -663,6 +693,117 @@
         return 'GitHub API: ошибка ' + status + (body && body.message ? ' — ' + body.message : '');
     };
 
+    // ===== «Что изменится» перед публикацией =====
+    const PUBLISH_GROUPS = {
+        site: 'Сайт и контакты', hero: 'Главная · Hero', about: 'Главная · О себе', audience: 'Главная · Кому помогаю',
+        guarantees: 'Главная · Что вы получите', directions: 'Главная · Направления', services: 'Главная · Услуги',
+        process: 'Главная · Процесс', quiz: 'Главная · Навигатор', result: 'Главная · Результат', faq: 'Главная · FAQ',
+        marquee: 'Главная · Бегущая строка', contact: 'Главная · Контакты', aboutPage: 'Страница «О себе»',
+        parentsPage: 'Страница «Родителям»', teensPage: 'Страница «Подросткам»', journalPage: 'Страница «Журнал»',
+        reviewsPage: 'Страница «Отзывы»', documentsPage: 'Страница «Документы»', seo: 'SEO и соцсети'
+    };
+    const shortVal = (v) => {
+        if (v == null) return '—';
+        if (typeof v === 'object') {
+            if (Array.isArray(v)) return 'элементов: ' + v.length;
+            return 'блок';
+        }
+        let str = String(v).replace(/\s+/g, ' ').trim();
+        if (str.length > 46) str = str.slice(0, 44) + '…';
+        const quoted = /^[«"'].*[»"']$/.test(str);
+        return quoted ? str : '«' + str + '»';
+    };
+    const FIELD_LABELS = {
+        title: 'заголовок', text: 'текст', subtitle: 'подзаголовок', description: 'описание', excerpt: 'краткое описание',
+        body: 'полный текст', q: 'вопрос', a: 'ответ', name: 'имя', role: 'роль', date: 'дата', file: 'ссылка',
+        email: 'e-mail', telegram: 'Telegram', whatsapp: 'WhatsApp', value: 'значение', label: 'подпись',
+        num: 'число', alt: 'alt-текст', photo: 'фото', photoAlt: 'alt фото', cover: 'обложка', link: 'ссылка',
+        items: 'элементы', cards: 'карточки', steps: 'шаги', list: 'список', photos: 'фото', values: 'ценности',
+        docs: 'документы', questions: 'вопросы', ogImage: 'картинка для соцсетей', ogTitle: 'OG-заголовок', ogDescription: 'OG-описание'
+    };
+    const humanPath = (rest) => {
+        const parts = String(rest || '').split('.').filter(Boolean);
+        if (!parts.length) return '';
+        return parts.map((seg) => {
+            if (/^\d+$/.test(seg)) return String(Number(seg) + 1);
+            return FIELD_LABELS[seg] || seg;
+        }).join(' · ');
+    };
+    const collectDiff = (a, b, path, out) => {
+        if (a === b) return;
+        const objA = a && typeof a === 'object';
+        const objB = b && typeof b === 'object';
+        if (objA && objB && Array.isArray(a) === Array.isArray(b)) {
+            const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+            keys.forEach(k => collectDiff(a[k], b[k], path ? path + '.' + k : k, out));
+            return;
+        }
+        out.push({ path, before: a, after: b });
+    };
+    const buildPublishDiff = () => {
+        let before = {};
+        try { before = JSON.parse(publishedBaseline) || {}; } catch (e) { before = {}; }
+        const after = stripMeta(adminData || {});
+        const changes = [];
+        collectDiff(before, after, '', changes);
+        const groups = {};
+        changes.forEach(c => {
+            const top = (c.path || '').split('.')[0] || 'site';
+            const label = PUBLISH_GROUPS[top] || top;
+            if (!groups[label]) groups[label] = [];
+            const rest = (c.path || '').split('.').slice(1).join('.') || 'значение';
+            const human = humanPath(rest);
+            let line;
+            if (Array.isArray(c.before) || Array.isArray(c.after)) {
+                const n1 = Array.isArray(c.before) ? c.before.length : 0;
+                const n2 = Array.isArray(c.after) ? c.after.length : 0;
+                const baseOnly = ['items', 'docs', 'values', 'photos', 'questions', 'steps', 'list', 'cards'].includes(rest);
+                line = (baseOnly ? '' : human + ': ') + 'было ' + n1 + ' → стало ' + n2;
+            } else {
+                line = (human ? human + ': ' : '') + shortVal(c.before) + ' → ' + shortVal(c.after);
+            }
+            if (groups[label].length < 8) groups[label].push(line);
+        });
+        return { total: changes.length, groups };
+    };
+    const renderPublishDiffHtml = () => {
+        const { total, groups } = buildPublishDiff();
+        if (!total) return '<p class="admin-pubdiff__empty">Изменений нет — данные совпадают с опубликованной версией.</p>';
+        const rows = Object.keys(groups).map(label => `
+            <div class="admin-pubdiff__group">
+                <strong>${esc(label)}</strong>
+                <ul>${groups[label].map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+            </div>`).join('');
+        return `<div class="admin-pubdiff__total">Изменений: <strong>${total}</strong></div><div class="admin-pubdiff__list">${rows}</div>`;
+    };
+    const askPublishConfirm = () => new Promise((resolve) => {
+        const modal = document.getElementById('adminPublishModal');
+        const body = document.getElementById('adminPublishDiff');
+        if (!modal || !body) { resolve(confirm('Опубликовать изменения на сайте?')); return; }
+        body.innerHTML = renderPublishDiffHtml();
+        modal.classList.add('is-open');
+        modal.setAttribute('aria-hidden', 'false');
+        let done = false;
+        const finish = (val) => {
+            if (done) return;
+            done = true;
+            modal.classList.remove('is-open');
+            modal.setAttribute('aria-hidden', 'true');
+            document.removeEventListener('keydown', onKey);
+            resolve(val);
+        };
+        const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); finish(false); } };
+        document.addEventListener('keydown', onKey);
+        const okBtn = document.getElementById('adminPublishConfirm');
+        const cancelBtn = document.getElementById('adminPublishCancel');
+        const closeBtn = modal.querySelector('.modal__close');
+        if (okBtn) okBtn.addEventListener('click', () => finish(true), { once: true });
+        if (cancelBtn) cancelBtn.addEventListener('click', () => finish(false), { once: true });
+        if (closeBtn) closeBtn.addEventListener('click', () => finish(false), { once: true });
+        modal.addEventListener('click', (e) => { if (e.target === modal) finish(false); }, { once: true });
+        setTimeout(() => { try { if (okBtn) okBtn.focus(); } catch (e) {} }, 60);
+    });
+
     const publishNow = async () => {
         if (publishing) return false;
         readSettingsForm();
@@ -680,8 +821,9 @@
         if (problems > 0) return false;
         if (!dirtyNow()) {
             if (!confirm('Вы не вносили новых изменений. Всё равно переопубликовать текущую версию data.json?')) return false;
-        } else if (!confirm('Опубликовать изменения на сайте? Файл data.json обновится в GitHub, и через 1–2 минуты новую версию увидят все посетители.')) {
-            return false;
+        } else {
+            const ok = await askPublishConfirm();
+            if (!ok) return false;
         }
 
         const payload = buildPublishPayload();
@@ -871,6 +1013,12 @@
             const fd = new FormData(loginForm);
             const pin = String(fd.get('pin') || '').trim();
             const remember = !!fd.get('remember');
+            const lockedLeft = pinGuardLeft();
+            if (lockedLeft > 0) {
+                loginError.textContent = 'Слишком много попыток. Попробуйте снова через ' + lockedLeft + ' сек.';
+                loginError.classList.add('is-visible');
+                return;
+            }
             if (!/^\d{4,12}$/.test(pin)) {
                 loginError.textContent = 'PIN-код должен состоять из 4–12 цифр.';
                 loginError.classList.add('is-visible');
@@ -894,10 +1042,15 @@
             } else {
                 const ok = await verifyPin(pin);
                 if (!ok) {
-                    loginError.textContent = 'Неверный PIN-код.';
+                    const g = registerPinFail();
+                    const left = g.until && g.until > Date.now() ? Math.ceil((g.until - Date.now()) / 1000) : 0;
+                    loginError.textContent = left > 0
+                        ? 'Неверный PIN-код. Слишком много попыток — повторите через ' + left + ' сек.'
+                        : 'Неверный PIN-код.';
                     loginError.classList.add('is-visible');
                     return;
                 }
+                resetPinGuard();
                 setSession(remember);
                 loginModal.classList.remove('is-open');
                 openAdmin();
@@ -922,6 +1075,7 @@
             clearSession();
             adminModal.classList.remove('is-open');
             document.body.style.overflow = '';
+            syncDocumentTitle();
         });
 
         document.getElementById('adminClose').addEventListener('click', () => {
@@ -929,6 +1083,7 @@
             if (livePreviewOn) closeLivePreview();
             adminModal.classList.remove('is-open');
             document.body.style.overflow = '';
+            syncDocumentTitle();
             const preview = adminModal.querySelector('.admin-preview');
             if (preview) preview.classList.remove('is-overlay');
             if (dirtyNow()) {
@@ -1573,6 +1728,7 @@
         redoStack.length = 0;
         updateHistoryButtons();
         updateStatus();
+        autoSiteCheckDone = false;
         updateUI();
         if (loaded.restored) {
             window.ObrazToast && window.ObrazToast.show('Восстановлен неопубликованный черновик от ' + fmtDate(new Date(draftSavedAt).toISOString()));
@@ -1584,6 +1740,17 @@
         hero: 'Hero', about: 'О себе', directions: 'Направления', services: 'Услуги', process: 'Процесс',
         quiz: 'Навигатор', result: 'Результат', reviews: 'Отзывы', faq: 'FAQ', marquee: 'Бегущая строка',
         contact: 'Контакты', site: 'Сайт и контакты'
+    };
+
+    let baseDocumentTitle = '';
+    const syncDocumentTitle = () => {
+        if (!adminModal.classList.contains('is-open')) {
+            if (baseDocumentTitle && document.title !== baseDocumentTitle && document.title.indexOf(' — админка') !== -1) document.title = baseDocumentTitle;
+            return;
+        }
+        if (!baseDocumentTitle) baseDocumentTitle = document.title.replace(/^● /, '').replace(/ — админка$/, '');
+        const want = (hasChanges ? '● ' : '') + baseDocumentTitle + ' — админка';
+        if (document.title !== want) document.title = want;
     };
 
     const updateStatus = () => {
@@ -1602,6 +1769,7 @@
             if (hasChanges && draftSavedAt) info += ' · черновик сохранён ' + new Date(draftSavedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
             if (statusText.textContent !== info) statusText.textContent = info;
         }
+        syncDocumentTitle();
     };
 
     const schedulePreview = (delay = 220) => {
@@ -1663,10 +1831,20 @@
         else openLivePreview();
     };
 
+    let autoSiteCheckDone = false;
+    const maybeAutoSiteCheck = () => {
+        if (currentPage !== 'overview' || autoSiteCheckDone || siteCheckRunning || siteCheckResults) return;
+        autoSiteCheckDone = true;
+        setTimeout(() => {
+            if (currentPage === 'overview' && !siteCheckRunning && !siteCheckResults && adminModal.classList.contains('is-open')) runSiteCheck();
+        }, 400);
+    };
+
     const updateUI = () => {
         updateStatus();
         renderEditor();
         schedulePreview();
+        maybeAutoSiteCheck();
     };
 
     const validateRequired = () => {
@@ -2924,6 +3102,9 @@
                         </div>
                         <label class="form__label">Заголовок<input type="text" class="form__input" data-bind="journalPage.items.${i}.title" value="${esc(item.title)}"></label>
                         <label class="form__label">Дата<input type="text" class="form__input" data-bind="journalPage.items.${i}.date" value="${esc(item.date)}"></label>
+                        <label class="form__label">Обложка (URL, необязательно)<input type="text" class="form__input" data-bind="journalPage.items.${i}.cover" value="${esc(item.cover || '')}" placeholder="assets/images/…">
+                            <button type="button" class="admin-link-btn" data-open-media="journalPage.items.${i}.cover">Выбрать из медиатеки</button>
+                        </label>
                         <label class="form__label">Краткое описание<textarea class="form__input" rows="2" data-bind="journalPage.items.${i}.excerpt">${esc(item.excerpt)}</textarea></label>
                         <label class="form__label">Полный текст<textarea class="form__input" rows="6" data-bind="journalPage.items.${i}.body">${esc(item.body || '')}</textarea></label>
                     </div>

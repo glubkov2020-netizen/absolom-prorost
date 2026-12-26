@@ -5,6 +5,9 @@
         c = document.createElement('div');
         c.id = 'toastContainer';
         c.className = 'toast-container';
+        c.setAttribute('role', 'status');
+        c.setAttribute('aria-live', 'polite');
+        c.setAttribute('aria-atomic', 'false');
         document.body.appendChild(c);
         return c;
     };

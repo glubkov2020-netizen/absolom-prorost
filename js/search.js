@@ -431,7 +431,7 @@
                         <input type="search" id="searchInput" class="search-modal__input" placeholder="Например: ВУЗ, профориентация, отзывы…" autocomplete="off" aria-label="Поисковый запрос">
                     </div>
                     <div class="search-modal__filters" id="searchChips"></div>
-                    <div class="search-modal__results" id="searchResults"></div>
+                    <div class="search-modal__results" id="searchResults" role="region" aria-label="Результаты поиска" aria-live="polite"></div>
                     <div class="search-modal__footer">
                         <span><kbd>↑</kbd><kbd>↓</kbd> навигация</span>
                         <span><kbd>Enter</kbd> открыть</span>

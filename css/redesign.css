@@ -1795,3 +1795,79 @@ img { background: var(--color-bg-alt); }
     }
     .subpage-list li { font-size: 14px; padding-left: 26px; }
 }
+
+/* Отрисовка нижних секций по мере прокрутки: меньше работы при загрузке, нет лагов на телефоне */
+@supports (content-visibility: auto) {
+    .section:not(.contact):not(.hero) {
+        content-visibility: auto;
+        contain-intrinsic-size: auto 720px;
+    }
+}
+
+/* =========================================================
+   ДОПОЛНЕНИЯ: ошибки полей, CTA, обложки журнала
+   ========================================================= */
+.form__field-error {
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: #A63D2B;
+    margin: -6px 0 0;
+}
+[data-theme="dark"] .form__field-error { color: #FF9A8A; }
+.form__input[aria-invalid="true"] { border-color: #C8553D; box-shadow: 0 0 0 3px rgba(200, 85, 61, .14); }
+
+.page-hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 22px;
+}
+@media (max-width: 768px) {
+    .page-hero__actions .btn { flex: 1 1 100%; justify-content: center; }
+}
+
+.faq__cta {
+    margin-top: 30px;
+    font-size: 15px;
+    color: var(--color-muted);
+}
+.faq__cta-link {
+    color: var(--color-secondary);
+    font-weight: 700;
+    border-bottom: 2px solid var(--color-accent);
+    padding-bottom: 2px;
+    transition: color .2s ease, border-color .2s ease;
+}
+.faq__cta-link:hover { color: var(--color-dark); border-color: var(--color-secondary); }
+
+.journal-card { overflow: hidden; }
+.journal-card__cover {
+    margin: -28px -28px 6px;
+    height: 170px;
+    border-radius: 22px 22px 0 0;
+    overflow: hidden;
+    background: var(--color-bg-alt);
+}
+.journal-card__cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.journal-card__cover--auto {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--color-accent-soft) 0%, var(--color-secondary-soft) 100%);
+}
+.journal-card__cover--auto span {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: .01em;
+    color: var(--color-dark);
+    text-align: center;
+    padding: 0 16px;
+}
+@media (max-width: 768px) {
+    .journal-card { padding: 22px 20px; }
+    .journal-card__cover { margin: -22px -20px 4px; height: 140px; border-radius: 18px 18px 0 0; }
+}
+.journal-modal__share-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.journal-modal__share--tg { color: #1E7BB5; border-color: #1E7BB5; }
+.journal-modal__share--wa { color: #1B8A52; border-color: #1B8A52; }

@@ -18,13 +18,26 @@
         }
     });
 
-    let ticking = false;
-    window.addEventListener('scroll', () => {
-        if (ticking) return;
-        ticking = true;
-        requestAnimationFrame(() => {
-            sessionStorage.setItem(KEY_PREFIX + path, String(window.scrollY));
-            ticking = false;
-        });
-    }, { passive: true });
+    // Запись позиции не чаще раза в 400 мс — меньше работы на каждый кадр прокрутки (важно для телефонов)
+    let lastWrite = 0;
+    let timer = null;
+    const write = () => {
+        timer = null;
+        const now = Date.now();
+        if (now - lastWrite < 400) {
+            timer = setTimeout(write, 400 - (now - lastWrite));
+            return;
+        }
+        lastWrite = now;
+        try { sessionStorage.setItem(KEY_PREFIX + path, String(window.scrollY | 0)); } catch (e) {}
+    };
+    window.addEventListener('scroll', () => { if (!timer) timer = setTimeout(write, 120); }, { passive: true });
+    window.addEventListener('pagehide', () => {
+        try { sessionStorage.setItem(KEY_PREFIX + path, String(window.scrollY | 0)); } catch (e) {}
+    });
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+            try { sessionStorage.setItem(KEY_PREFIX + path, String(window.scrollY | 0)); } catch (e) {}
+        }
+    });
 })();

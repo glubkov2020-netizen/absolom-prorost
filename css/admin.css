@@ -877,3 +877,20 @@
 .admin-tour__nav .btn[disabled] { opacity: .4; pointer-events: none; }
 .admin-tour__nav .btn--ghost { background: #fff; color: #1B1F3B; border: 1px solid #E3E0EE; }
 .admin-tour__nav .btn--primary { background: linear-gradient(135deg, #F28C28 0%, #F8A94E 100%); color: #1B1F3B; border: 0; }
+
+/* =========================================================
+   ПОДТВЕРЖДЕНИЕ ПУБЛИКАЦИИ: «Что изменится»
+   ========================================================= */
+.modal__panel--publish { max-width: 640px; }
+.admin-pubdiff { margin-bottom: 12px; }
+.admin-pubdiff__total { font-size: 13px; color: var(--color-muted); margin-bottom: 10px; }
+.admin-pubdiff__list { display: flex; flex-direction: column; gap: 10px; max-height: 44vh; overflow-y: auto; padding-right: 2px; }
+.admin-pubdiff__group { border: 1px solid var(--color-border); border-radius: 12px; padding: 10px 12px; background: var(--color-bg-alt); }
+.admin-pubdiff__group strong { display: block; font-size: 13px; color: var(--color-dark); margin-bottom: 4px; }
+.admin-pubdiff__group ul { margin: 0; padding-left: 16px; list-style: disc; font-size: 12.5px; line-height: 1.5; color: var(--color-text); }
+.admin-pubdiff__empty { font-size: 13px; color: var(--color-muted); margin: 0; }
+.admin-pubdiff__actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+[data-theme="dark"] .admin-pubdiff__group { background: var(--color-surface); }
+@media (max-width: 640px) {
+    .admin-pubdiff__actions .btn { flex: 1 1 100%; justify-content: center; }
+}

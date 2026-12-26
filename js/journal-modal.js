@@ -7,7 +7,11 @@
                 <h2 class="modal__title" id="journalTitle">Заголовок</h2>
                 <div class="journal-modal__meta">
                     <span id="journalRead"></span>
-                    <button type="button" class="journal-modal__share" id="journalShare">Поделиться ссылкой</button>
+                    <div class="journal-modal__share-row">
+                        <a class="journal-modal__share journal-modal__share--tg" id="journalShareTg" href="#" target="_blank" rel="noopener">Telegram</a>
+                        <a class="journal-modal__share journal-modal__share--wa" id="journalShareWa" href="#" target="_blank" rel="noopener">WhatsApp</a>
+                        <button type="button" class="journal-modal__share" id="journalShare">Скопировать ссылку</button>
+                    </div>
                 </div>
                 <div class="journal-modal__body" id="journalBody"></div>
             </div>
@@ -42,6 +46,7 @@
         document.getElementById('journalBody').innerHTML = html || '<p>Полный текст пока не добавлен.</p>';
         const meta = document.getElementById('journalRead');
         if (meta) meta.textContent = '≈ ' + readMinutes(body) + ' мин чтения';
+        updateShareLinks(idx, item.title || '');
         const m = document.getElementById('journalModal');
         m.classList.add('is-open');
         m.setAttribute('aria-hidden', 'false');
@@ -61,10 +66,24 @@
         }
     };
 
+    const shareUrl = (idx) => location.href.split('#')[0] + '#journal-' + idx;
+    const updateShareLinks = (idx, title) => {
+        const url = shareUrl(idx);
+        const text = title + ' — Абсолем ПроРост';
+        const tg = document.getElementById('journalShareTg');
+        const wa = document.getElementById('journalShareWa');
+        if (tg) tg.href = 'https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text);
+        if (wa) wa.href = 'https://wa.me/?text=' + encodeURIComponent(text + ' ' + url);
+    };
+
     const share = () => {
         if (currentIdx < 0) return;
-        const url = location.href.split('#')[0] + '#journal-' + currentIdx;
+        const url = shareUrl(currentIdx);
         const done = () => window.ObrazToast && window.ObrazToast.show('Ссылка на статью скопирована');
+        if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+            navigator.share({ title: document.getElementById('journalTitle').textContent, url }).catch(() => {});
+            return;
+        }
         if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(url).then(done).catch(() => window.prompt('Скопируйте ссылку:', url));
         } else {

@@ -52,6 +52,35 @@
         if (em && d.site?.email) { em.href = `mailto:${d.site.email}`; em.textContent = d.site.email; }
     };
 
+    // ===== Адаптивные изображения (WebP-наборы для штатных фото) =====
+    const RESPONSIVE_IMAGES = {
+        'assets/images/hero-consultant.jpg': {
+            widths: [480, 800, 1200], prefix: 'assets/images/hero-consultant', w: 1400, h: 933,
+            sizes: '(max-width: 768px) 100vw, min(46vw, 560px)'
+        },
+        'assets/images/about-workspace.jpg': {
+            widths: [480, 800, 1200], prefix: 'assets/images/about-workspace', w: 1200, h: 800,
+            sizes: '(max-width: 768px) 100vw, 520px'
+        },
+        'assets/images/aaa.jpg': {
+            widths: [640], prefix: 'assets/images/aaa', w: 640, h: 904,
+            sizes: '(max-width: 768px) 100vw, 520px'
+        }
+    };
+    const applyResponsiveImage = (img, src) => {
+        if (!img) return;
+        const cfg = RESPONSIVE_IMAGES[src];
+        if (!cfg) {
+            img.removeAttribute('srcset');
+            img.removeAttribute('sizes');
+            return;
+        }
+        img.srcset = cfg.widths.map(w => cfg.prefix + '-' + w + '.webp ' + w + 'w').join(', ');
+        img.sizes = cfg.sizes;
+        img.width = cfg.w;
+        img.height = cfg.h;
+    };
+
     // ========== ГЛАВНАЯ ==========
     const renderHero = (d) => {
         if (!$('#hero')) return;
@@ -65,7 +94,7 @@
         const badges = $('#hero .hero__badges');
         if (badges) badges.innerHTML = (h.badges || []).map(b => `<span>${esc(b)}</span>`).join('');
         const photo = $('#hero .hero__photo');
-        if (photo && h.photo) { photo.src = h.photo; photo.alt = h.photoAlt || 'Образовательный консультант'; }
+        if (photo && h.photo) { photo.src = h.photo; photo.alt = h.photoAlt || 'Образовательный консультант'; applyResponsiveImage(photo, h.photo); }
         set('#hero .hero__card-label', h.cardLabel || '');
         set('#hero .hero__card-title', h.cardTitle || '');
         set('#hero .hero__card-text', h.cardText || '');
@@ -281,7 +310,7 @@
             const list = (p.photos || []).filter(ph => ph && ph.src);
             photosBox.innerHTML = list.map((ph, i) => `
                 <div class="profile__photo ${ph.tall ? 'profile__photo--tall' : ''} reveal ${i ? 'reveal--delay-' + i : ''}">
-                    <img src="${esc(ph.src)}" alt="${esc(ph.alt || '')}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='assets/images/aaa.jpg'">
+                    <img src="${esc(ph.src)}" alt="${esc(ph.alt || '')}" loading="lazy" decoding="async"${(() => { const c = RESPONSIVE_IMAGES[ph.src]; return c ? ` srcset="${c.widths.map(w => c.prefix + '-' + w + '.webp ' + w + 'w').join(', ')}" sizes="${c.sizes}" width="${c.w}" height="${c.h}"` : ''; })()} onerror="this.onerror=null;this.src='assets/images/aaa.jpg'">
                 </div>
             `).join('');
         }
@@ -299,6 +328,9 @@
         const grid = $('.journal__grid');
         if (grid) grid.innerHTML = (p.items || []).map((it, i) => `
             <article class="journal-card reveal ${i ? 'reveal--delay-' + i : ''}">
+                ${it.cover
+                    ? `<div class="journal-card__cover"><img src="${esc(it.cover)}" alt="" loading="lazy" decoding="async"></div>`
+                    : `<div class="journal-card__cover journal-card__cover--auto" aria-hidden="true"><span>${esc(it.date || '')}</span></div>`}
                 <div class="journal-card__meta">
                     <span class="journal-card__date">${esc(it.date)}</span>
                     <span class="journal-card__read">${readMinutes(it.body || it.excerpt)} мин чтения</span>
@@ -417,6 +449,41 @@
         if (list) list.innerHTML = (cfg.list || []).map(x => `<li>${esc(x)}</li>`).join('');
     };
 
+    // ===== Структурированные данные: обновляем из данных сайта =====
+    const MONTHS_RU = { 'января': '01', 'февраля': '02', 'марта': '03', 'апреля': '04', 'мая': '05', 'июня': '06', 'июля': '07', 'августа': '08', 'сентября': '09', 'октября': '10', 'ноября': '11', 'декабря': '12' };
+    const isoDateRu = (ru) => {
+        const m = /(\d{1,2})\s+(\S+)\s+(\d{4})/.exec(String(ru || ''));
+        if (!m) return '2026-01-01';
+        return m[3] + '-' + (MONTHS_RU[m[2].toLowerCase()] || '01') + '-' + m[1].padStart(2, '0');
+    };
+    const renderJsonLd = (d) => {
+        const faqEl = document.getElementById('ld-faq');
+        if (faqEl && d.faq && Array.isArray(d.faq.items) && d.faq.items.length) {
+            faqEl.textContent = JSON.stringify({
+                '@context': 'https://schema.org', '@type': 'FAQPage',
+                mainEntity: d.faq.items.map(q => ({ '@type': 'Question', name: q.q, acceptedAnswer: { '@type': 'Answer', text: q.a } }))
+            });
+        }
+        const jEl = document.getElementById('ld-journal');
+        if (jEl && d.journalPage && Array.isArray(d.journalPage.items) && d.journalPage.items.length) {
+            const base = location.origin + location.pathname;
+            const logo = new URL('assets/images/logo.png', location.href).href;
+            jEl.textContent = JSON.stringify({
+                '@context': 'https://schema.org', '@type': 'ItemList',
+                itemListElement: d.journalPage.items.map((it, i) => ({
+                    '@type': 'ListItem', position: i + 1,
+                    item: {
+                        '@type': 'Article', headline: it.title || '', description: it.excerpt || '',
+                        datePublished: isoDateRu(it.date), inLanguage: 'ru',
+                        author: { '@type': 'Organization', name: 'Абсолем ПроРост' },
+                        publisher: { '@type': 'Organization', name: 'Абсолем ПроРост', logo: { '@type': 'ImageObject', url: logo } },
+                        mainEntityOfPage: base
+                    }
+                }))
+            });
+        }
+    };
+
     // ========== ГЛАВНЫЙ РЕНДЕР ==========
     const PAGE_KEY_BY_FILE = { '': 'index', 'index.html': 'index', 'about.html': 'about', 'journal.html': 'journal', 'reviews.html': 'reviews', 'documents.html': 'documents', 'parents.html': 'parents', 'teens.html': 'teens' };
     const upsertMeta = (attr, key, content) => {
@@ -458,6 +525,7 @@
         if (h === lastHash) return;
         lastHash = h;
         renderSeo(d);
+        renderJsonLd(d);
         renderHeader(d);
         renderHero(d);
         renderMarquee(d);

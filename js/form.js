@@ -10,6 +10,40 @@
 
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+    // Доступные ошибки полей: aria-invalid + текст рядом с полем
+    const fieldError = (field, msg) => {
+        if (!field) return;
+        const form = field.closest('form');
+        const key = 'err-' + (form && form.id ? form.id : 'f') + '-' + (field.name || 'field');
+        let el = document.getElementById(key);
+        if (!el) {
+            el = document.createElement('p');
+            el.className = 'form__field-error';
+            el.id = key;
+            el.setAttribute('role', 'alert');
+            field.insertAdjacentElement('afterend', el);
+        }
+        el.textContent = msg;
+        field.setAttribute('aria-invalid', 'true');
+        const prev = field.getAttribute('aria-describedby') || '';
+        if (!prev.split(/\s+/).includes(key)) field.setAttribute('aria-describedby', (prev + ' ' + key).trim());
+    };
+    const clearFieldError = (field) => {
+        if (!field) return;
+        const form = field.closest('form');
+        const key = 'err-' + (form && form.id ? form.id : 'f') + '-' + (field.name || 'field');
+        const el = document.getElementById(key);
+        if (el) el.remove();
+        field.removeAttribute('aria-invalid');
+        const rest = (field.getAttribute('aria-describedby') || '').split(/\s+/).filter(x => x && x !== key).join(' ');
+        if (rest) field.setAttribute('aria-describedby', rest); else field.removeAttribute('aria-describedby');
+    };
+    const clearFormErrors = (form) => {
+        if (!form) return;
+        form.querySelectorAll('[aria-invalid="true"]').forEach(clearFieldError);
+        form.querySelectorAll('.form__field-error').forEach(n => n.remove());
+    };
+
     const showSuccess = (form, opts) => {
         form.querySelectorAll('.form__success').forEach(n => n.remove());
         const s = site();
@@ -101,7 +135,8 @@
         }
 
         let draftTimer = null;
-        contactForm.addEventListener('input', () => {
+        contactForm.addEventListener('input', (e) => {
+            if (e.target && e.target.getAttribute && e.target.getAttribute('aria-invalid') === 'true') clearFieldError(e.target);
             clearTimeout(draftTimer);
             draftTimer = setTimeout(() => {
                 const data = {};
@@ -119,10 +154,11 @@
             const contactEl = contactForm.querySelector('[name="contact"]');
             const roleEl = contactForm.querySelector('[name="role"]');
             const msgEl = contactForm.querySelector('[name="message"]');
+            clearFormErrors(contactForm);
             const name = nameEl.value.trim();
             const contact = contactEl.value.trim();
-            if (!name) { toast('Пожалуйста, напишите, как к вам обращаться.'); nameEl.focus(); return; }
-            if (!contact || contact.length < 3) { toast('Проверьте телефон или мессенджер.'); contactEl.focus(); return; }
+            if (!name) { fieldError(nameEl, 'Пожалуйста, напишите, как к вам обращаться.'); toast('Пожалуйста, напишите, как к вам обращаться.'); nameEl.focus(); return; }
+            if (!contact || contact.length < 3) { fieldError(contactEl, 'Проверьте телефон или мессенджер.'); toast('Проверьте телефон или мессенджер.'); contactEl.focus(); return; }
 
             const data = {
                 name,
@@ -149,14 +185,21 @@
                 btn.innerHTML = orig;
                 saveRequest(data);
                 if (sent) {
+                    toast('Заявка отправлена! Я свяжусь с вами в ближайшее время.');
+                    contactForm.reset();
+                    clearDraft();
+                    // На обычной странице (не в превью и не в iframe) — страница «Спасибо»
+                    const embedded = window.self !== window.top || new URLSearchParams(location.search).has('preview');
+                    if (!embedded && /^https?:$/.test(location.protocol)) {
+                        try { sessionStorage.setItem('obraz_thanks', JSON.stringify({ name: name, ts: Date.now() })); } catch (e) {}
+                        location.href = 'thanks.html';
+                        return;
+                    }
                     showSuccess(contactForm, {
                         title: 'Спасибо, ' + name + '! Заявка отправлена',
                         text: 'Я свяжусь с вами в течение рабочего дня, чтобы обсудить запрос и подобрать удобный формат. Если хочется ответа быстрее — напишите в Telegram.',
                         withContacts: true
                     });
-                    toast('Заявка отправлена! Я свяжусь с вами в ближайшее время.');
-                    contactForm.reset();
-                    clearDraft();
                 } else {
                     showSuccess(contactForm, {
                         title: 'Почти готово, ' + name + '!',
@@ -242,6 +285,9 @@
             }
         } catch (e) {}
 
+        reviewForm.addEventListener('input', (e) => {
+            if (e.target && e.target.getAttribute && e.target.getAttribute('aria-invalid') === 'true') clearFieldError(e.target);
+        });
         reviewForm.addEventListener('submit', (e) => {
             e.preventDefault();
             const fd = new FormData(reviewForm);
@@ -249,7 +295,12 @@
             const role = (fd.get('role') || '').toString().trim();
             const rating = Number(fd.get('rating')) || 5;
             const text = (fd.get('message') || '').toString().trim();
-            if (!name || !text) { toast('Пожалуйста, заполните имя и текст отзыва.'); return; }
+            clearFormErrors(reviewForm);
+            const rNameEl = reviewForm.querySelector('[name="name"]');
+            const rTextEl = reviewForm.querySelector('[name="message"]');
+            if (!name) { fieldError(rNameEl, 'Пожалуйста, укажите имя.'); }
+            if (!text) { fieldError(rTextEl, 'Напишите пару слов об отзыве.'); }
+            if (!name || !text) { toast('Пожалуйста, заполните имя и текст отзыва.'); if (!name && rNameEl) rNameEl.focus(); else if (rTextEl) rTextEl.focus(); return; }
 
             const btn = reviewForm.querySelector('button[type="submit"]');
             const orig = btn.innerHTML;
