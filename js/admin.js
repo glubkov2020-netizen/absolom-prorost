@@ -206,7 +206,8 @@
                         <button class="btn btn--ghost admin-tool-btn" id="adminSaveBtn" title="Сохранить черновик в этом браузере (Ctrl/⌘ + S)">Сохранить черновик</button>
                         <button class="btn btn--primary admin-tool-btn admin-tool-btn--save" id="adminPublishBtn" title="Опубликовать изменения для всех посетителей">Опубликовать на сайте</button>
                         <button class="btn btn--ghost admin-icon-btn" id="adminClose" title="Закрыть админку (правки останутся в черновике)" aria-label="Закрыть">✕</button>
-                        <button class="btn btn--ghost admin-icon-btn" id="adminHelpBtn" title="Горячие клавиши и подсказки (?)" aria-label="Справка">?</button>
+                        <button class="btn btn--primary admin-tool-btn admin-tour-btn" id="adminTourBtn" title="Показать все возможности админки — интерактивная экскурсия">✦ Все возможности</button>
+                        <button class="btn btn--ghost admin-icon-btn" id="adminHelpBtn" title="Инструкция и горячие клавиши (?)" aria-label="Инструкция">?</button>
                         <button class="btn btn--ghost admin-tool-btn" id="adminLogout">Выйти</button>
                     </div>
                 </header>
@@ -249,29 +250,112 @@
 
     const helpModalHtml = `
         <div class="modal" id="adminHelpModal" aria-hidden="true">
-            <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="adminHelpTitle">
+            <div class="modal__panel modal__panel--guide" role="dialog" aria-modal="true" aria-labelledby="adminHelpTitle">
                 <button class="modal__close" data-close="adminHelpModal" aria-label="Закрыть">×</button>
-                <p class="modal__eyebrow">Справка</p>
-                <h2 class="modal__title" id="adminHelpTitle">Как работать с админкой</h2>
-                <div class="admin-help">
-                    <p class="admin-hint">Главное: слева вы правите текст, справа видите результат. Изменения сохраняются в черновик этого браузера, а на сайте для всех посетителей они появляются только после кнопки <strong>«Опубликовать на сайте»</strong>.</p>
-                    <h3 class="admin-help__title">Горячие клавиши</h3>
-                    <ul class="admin-help__list">
-                        <li><kbd>Ctrl/⌘ + S</kbd> — сохранить черновик</li>
-                        <li><kbd>Ctrl/⌘ + Z</kbd> — отменить действие (вне поля ввода)</li>
-                        <li><kbd>Ctrl/⌘ + Shift + Z</kbd> — вернуть действие</li>
-                        <li><kbd>Ctrl/⌘ + Shift + P</kbd> — включить/выключить живой сайт</li>
-                        <li><kbd>?</kbd> — эта справка</li>
-                        <li><kbd>Esc</kbd> — закрыть окно или справку</li>
-                        <li><kbd>Ctrl + Shift + A</kbd> — открыть вход в админку с любой страницы</li>
-                    </ul>
-                    <h3 class="admin-help__title">Где что лежит</h3>
-                    <ul class="admin-help__list">
-                        <li><strong>Обзор</strong> — сводка, предупреждения, быстрый переход, история версий.</li>
-                        <li><strong>Главная / О себе / Журнал / Отзывы / Документы</strong> — правка контента страниц.</li>
-                        <li><strong>Заявки с сайта</strong> — CRM: статусы, заметки, экспорт.</li>
-                        <li><strong>Публикация и настройки</strong> — GitHub-токен, доставка заявок, медиа, SEO, данные.</li>
-                    </ul>
+                <div class="admin-guide__head">
+                    <p class="modal__eyebrow">Инструкция</p>
+                    <h2 class="modal__title" id="adminHelpTitle">Всё об админке простыми словами</h2>
+                    <p class="admin-hint">Короткая инструкция: что где лежит, как менять сайт и что нажать, чтобы изменения увидели посетители. Хотите наглядно — нажмите «Показать все возможности» внизу.</p>
+                </div>
+                <div class="admin-guide__tabs" role="tablist" aria-label="Разделы инструкции">
+                    <button type="button" class="admin-guide__tab is-active" data-guide-tab="start" role="tab" aria-selected="true">Быстрый старт</button>
+                    <button type="button" class="admin-guide__tab" data-guide-tab="pages" role="tab" aria-selected="false">Страницы</button>
+                    <button type="button" class="admin-guide__tab" data-guide-tab="edit" role="tab" aria-selected="false">Редактор</button>
+                    <button type="button" class="admin-guide__tab" data-guide-tab="publish" role="tab" aria-selected="false">Публикация</button>
+                    <button type="button" class="admin-guide__tab" data-guide-tab="tools" role="tab" aria-selected="false">Заявки · SEO · Медиа</button>
+                    <button type="button" class="admin-guide__tab" data-guide-tab="keys" role="tab" aria-selected="false">Горячие клавиши</button>
+                </div>
+                <div class="admin-guide__body">
+                    <div class="admin-guide__panel" data-guide-panel="start" role="tabpanel">
+                        <div class="admin-guide__steps">
+                            <div class="admin-guide__step"><span class="admin-guide__num">1</span><div><strong>Выберите страницу</strong><p>Вверху слева — список страниц и разделов: Главная, О себе, Родителям, Подросткам, Журнал, Отзывы, Документы, Заявки с сайта, SEO и соцсети, Медиафайлы, Публикация и настройки.</p></div></div>
+                            <div class="admin-guide__step"><span class="admin-guide__num">2</span><div><strong>Меняйте контент слева</strong><p>Текст, картинки, карточки и списки. Справа сразу обновляется предпросмотр, а кнопка «Живой сайт» открывает настоящую страницу с вашими правками.</p></div></div>
+                            <div class="admin-guide__step"><span class="admin-guide__num">3</span><div><strong>Сохраните черновик</strong><p>Кнопка «Сохранить черновик» или Ctrl/⌘ + S. Правки останутся в этом браузере и не потеряются при закрытии админки или вкладки.</p></div></div>
+                            <div class="admin-guide__step"><span class="admin-guide__num">4</span><div><strong>Опубликуйте на сайте</strong><p>Кнопка «Опубликовать на сайте» — и изменения увидят все посетители. До публикации на сайте остаётся прежняя версия.</p></div></div>
+                        </div>
+                        <div class="admin-guide__note"><strong>Помните:</strong> плашка «● Не опубликовано» в шапке означает, что в черновике есть свежие правки. Кнопки «Выйти» и «Закрыть» (✕) не публикуют изменения — черновик остаётся в браузере.</div>
+                    </div>
+                    <div class="admin-guide__panel" data-guide-panel="pages" role="tabpanel" hidden>
+                        <div class="admin-guide__cards">
+                            <div class="admin-guide__card"><h4>Главная</h4><p>12 разделов: Hero, О себе, Направления, Услуги, Процесс, Навигатор (квиз), Результат, Отзывы, FAQ, Бегущая строка, Контакты, Сайт.</p></div>
+                            <div class="admin-guide__card"><h4>О себе</h4><p>Заголовок, био и подход, список фактов, ценности, фотографии.</p></div>
+                            <div class="admin-guide__card"><h4>Родителям и Подросткам</h4><p>Две отдельные страницы: плашка, заголовок, подзаголовок, карточки «Ситуации» и список «Памятка».</p></div>
+                            <div class="admin-guide__card"><h4>Журнал</h4><p>Статьи: заголовок, дата, краткое описание, полный текст. Есть кнопки-шаблоны «Полезная статья» и «Кейс».</p></div>
+                            <div class="admin-guide__card"><h4>Отзывы</h4><p>Текст страницы, принципы публикации, пустой блок и отзывы. На сайте видны только отзывы со статусом «Опубликован».</p></div>
+                            <div class="admin-guide__card"><h4>Документы</h4><p>Список документов (открываются в модальном окне) и блок «Официальная информация».</p></div>
+                            <div class="admin-guide__card"><h4>Заявки с сайта</h4><p>CRM: все заявки с формы — с этого браузера и с сервера.</p></div>
+                            <div class="admin-guide__card"><h4>SEO и соцсети</h4><p>Заголовки и описания 7 страниц для поисковиков и соцсетей, превью в Google и в карточке соцсети.</p></div>
+                            <div class="admin-guide__card"><h4>Медиафайлы</h4><p>Загрузка новых картинок и выбор из уже загруженных.</p></div>
+                            <div class="admin-guide__card"><h4>Публикация и настройки</h4><p>GitHub-токен, доставка заявок, контакты, кнопки «Скачать data.json», «Импорт из JSON» и «Сбросить всё к базовым».</p></div>
+                        </div>
+                    </div>
+                    <div class="admin-guide__panel" data-guide-panel="edit" role="tabpanel" hidden>
+                        <ul class="admin-guide__list">
+                            <li><strong>Поиск по сайту</strong> — поле над списком полей; ищет по всем страницам и переносит к нужному полю.</li>
+                            <li><strong>Правка текста</strong> — просто печатайте: предпросмотр справа обновится сам через пару мгновений.</li>
+                            <li><strong>Карточки и статьи</strong> — перетаскивайте за ☰, меняйте порядок стрелками ↑ ↓, удаляйте ✕, добавляйте кнопкой «+ Добавить…». Кнопка «Дублировать» копирует элемент.</li>
+                            <li><strong>Изображения</strong> — кнопка «Выбрать из медиатеки или загрузить новое» рядом с полем картинки.</li>
+                            <li><strong>Сбросить секцию</strong> — вернуть выбранный раздел или страницу к базовым значениям (с подтверждением).</li>
+                            <li><strong>Отмена действий</strong> — кнопки ↶ и ↷ в шапке или Ctrl/⌘ + Z и Ctrl/⌘ + Shift + Z.</li>
+                            <li><strong>На телефоне</strong> — разделы «Главной» переключаются свайпом по полям влево/вправо, а «Превью» открывается поверх экрана.</li>
+                        </ul>
+                    </div>
+                    <div class="admin-guide__panel" data-guide-panel="publish" role="tabpanel" hidden>
+                        <ul class="admin-guide__list">
+                            <li><strong>Черновик</strong> хранится в этом браузере. Кнопка «Удалить черновик» в «Публикации и настройках» откатывает к опубликованной версии.</li>
+                            <li><strong>Публикация</strong> обновляет data.json в GitHub через токен из «Публикации и настроек». Токен хранится только в вашем браузере и отправляется только на GitHub.</li>
+                            <li><strong>История версий</strong> (в «Обзоре») — последние публикации; любую можно восстановить в черновик и затем опубликовать.</li>
+                            <li><strong>Проверка сайта</strong> (в «Обзоре») — обязательные поля, форматы e-mail и ссылок, заглушки контактов, alt-тексты, доступность изображений, документов и внутренних ссылок на всех страницах.</li>
+                            <li><strong>Доставка заявок</strong> — в настройках укажите «E-mail для заявок» (FormSubmit) или «Webhook» (Google Apps Script, Make и т. п.). Для загрузки заявок и отзывов с других устройств — поле «Сервер заявок» (URL, отдающий JSON).</li>
+                            <li><strong>Резервная копия</strong> — «Скачать data.json», «Импорт из JSON», «Сбросить всё к базовым».</li>
+                        </ul>
+                    </div>
+                    <div class="admin-guide__panel" data-guide-panel="tools" role="tabpanel" hidden>
+                        <ul class="admin-guide__list">
+                            <li><strong>Заявки:</strong> поиск, фильтры по статусу и роли, статусы «Новая / В работе / Обработана», заметка, копирование контакта, переход в Telegram/WhatsApp, экспорт CSV, «Очистить все локальные заявки».</li>
+                            <li><strong>Отзывы:</strong> очередь модерации — отзывы из этого браузера и с сервера; кнопки «Опубликовать» и «Отклонить». Ответ на отзыв показывается под отзывом на сайте.</li>
+                            <li><strong>SEO:</strong> для каждой из 7 страниц — Title и Description с подсказками длины, OG-заголовок и описание, картинка для соцсетей и два превью: как в Google и как в соцсетях.</li>
+                            <li><strong>Медиатека:</strong> загрузка картинок в assets/images, их список и выбор в любое поле изображения.</li>
+                            <li><strong>Живой сайт:</strong> настоящая страница в окне предпросмотра; переключатели «Компьютер / Планшет / Телефон» проверяют адаптив.</li>
+                        </ul>
+                    </div>
+                    <div class="admin-guide__panel" data-guide-panel="keys" role="tabpanel" hidden>
+                        <ul class="admin-guide__list">
+                            <li><kbd>Ctrl/⌘ + S</kbd> — сохранить черновик</li>
+                            <li><kbd>Ctrl/⌘ + Z</kbd> — отменить действие (вне поля ввода)</li>
+                            <li><kbd>Ctrl/⌘ + Shift + Z</kbd> — вернуть действие</li>
+                            <li><kbd>Ctrl/⌘ + Shift + P</kbd> — включить/выключить живой сайт</li>
+                            <li><kbd>?</kbd> — эта инструкция</li>
+                            <li><kbd>Esc</kbd> — закрыть окно или справку</li>
+                            <li><kbd>Ctrl + Shift + A</kbd> — открыть вход в админку с любой страницы</li>
+                            <li><kbd>←</kbd> и <kbd>→</kbd> — листать шаги тура «Все возможности»</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="admin-guide__foot">
+                    <button type="button" class="btn btn--primary admin-tool-btn admin-guide__foot-tour" id="adminGuideTourBtn">✦ Показать все возможности</button>
+                    <span class="admin-guide__foot-note">Тур покажет, где что находится — за пару минут.</span>
+                    <button type="button" class="btn btn--ghost admin-tool-btn" data-close="adminHelpModal">Понятно, всё ясно</button>
+                </div>
+            </div>
+        </div>`;
+    const tourHtml = `
+        <div class="admin-tour" id="adminTour" aria-hidden="true">
+            <div class="admin-tour__block"></div>
+            <div class="admin-tour__spot" id="adminTourSpot"></div>
+            <div class="admin-tour__tip" id="adminTourTip" role="dialog" aria-live="polite" aria-label="Экскурсия по админке">
+                <div class="admin-tour__top">
+                    <span class="admin-tour__count" id="adminTourStep"></span>
+                    <div class="admin-tour__dots" id="adminTourDots" aria-hidden="true"></div>
+                </div>
+                <h3 class="admin-tour__title" id="adminTourTitle"></h3>
+                <p class="admin-tour__text" id="adminTourText"></p>
+                <div class="admin-tour__actions">
+                    <button type="button" class="admin-tour__skip" id="adminTourSkip">Пропустить</button>
+                    <div class="admin-tour__nav">
+                        <button type="button" class="btn btn--ghost admin-tool-btn" id="adminTourPrev">← Назад</button>
+                        <button type="button" class="btn btn--primary admin-tool-btn" id="adminTourNext">Далее →</button>
+                    </div>
                 </div>
             </div>
         </div>`;
@@ -284,7 +368,7 @@
                 <div id="adminMediaPickerBody"></div>
             </div>
         </div>`;
-    document.body.insertAdjacentHTML('beforeend', ui + helpModalHtml + mediaModalHtml);
+    document.body.insertAdjacentHTML('beforeend', ui + helpModalHtml + tourHtml + mediaModalHtml);
 
     let currentPage = 'overview';
     let currentSection = 'overview';
@@ -833,6 +917,7 @@
                 saveDraftNow();
                 if (!confirm('Неопубликованные изменения сохранены в черновик. Выйти из админки?')) return;
             }
+            if (tourActive) endTour(false);
             if (livePreviewOn) closeLivePreview();
             clearSession();
             adminModal.classList.remove('is-open');
@@ -840,6 +925,7 @@
         });
 
         document.getElementById('adminClose').addEventListener('click', () => {
+            if (tourActive) endTour(false);
             if (livePreviewOn) closeLivePreview();
             adminModal.classList.remove('is-open');
             document.body.style.overflow = '';
@@ -855,12 +941,211 @@
         applyTriggerVisibility();
 
         const helpModal = document.getElementById('adminHelpModal');
-        const openHelp = () => { if (helpModal) { helpModal.classList.add('is-open'); helpModal.setAttribute('aria-hidden', 'false'); } };
-        const closeHelp = () => { if (helpModal) { helpModal.classList.remove('is-open'); helpModal.setAttribute('aria-hidden', 'true'); } };
+        const switchGuideTab = (name) => {
+            if (!helpModal) return;
+            helpModal.querySelectorAll('[data-guide-tab]').forEach(b => {
+                const on = b.dataset.guideTab === name;
+                b.classList.toggle('is-active', on);
+                b.setAttribute('aria-selected', on ? 'true' : 'false');
+            });
+            helpModal.querySelectorAll('[data-guide-panel]').forEach(pn => { pn.hidden = pn.dataset.guidePanel !== name; });
+        };
+        const openHelp = () => {
+            if (!helpModal) return;
+            switchGuideTab('start');
+            helpModal.classList.add('is-open');
+            helpModal.setAttribute('aria-hidden', 'false');
+        };
+        const closeHelp = () => {
+            if (!helpModal) return;
+            helpModal.classList.remove('is-open');
+            helpModal.setAttribute('aria-hidden', 'true');
+        };
         const helpBtn = document.getElementById('adminHelpBtn');
         if (helpBtn) helpBtn.addEventListener('click', openHelp);
         document.querySelectorAll('[data-close="adminHelpModal"]').forEach(b => b.addEventListener('click', closeHelp));
-        if (helpModal) helpModal.addEventListener('click', (e) => { if (e.target === helpModal) closeHelp(); });
+        if (helpModal) {
+            helpModal.addEventListener('click', (e) => { if (e.target === helpModal) closeHelp(); });
+            helpModal.addEventListener('click', (e) => {
+                const tab = e.target instanceof Element ? e.target.closest('[data-guide-tab]') : null;
+                if (tab) switchGuideTab(tab.dataset.guideTab);
+            });
+        }
+
+        // ===== ТУР «ВСЕ ВОЗМОЖНОСТИ» =====
+        const tourEl = document.getElementById('adminTour');
+        const tourSpot = document.getElementById('adminTourSpot');
+        const tourTip = document.getElementById('adminTourTip');
+        const tourStepEl = document.getElementById('adminTourStep');
+        const tourTitleEl = document.getElementById('adminTourTitle');
+        const tourTextEl = document.getElementById('adminTourText');
+        const tourDotsEl = document.getElementById('adminTourDots');
+        const tourPrevBtn = document.getElementById('adminTourPrev');
+        const tourNextBtn = document.getElementById('adminTourNext');
+        const tourSkipBtn = document.getElementById('adminTourSkip');
+        let tourActive = false;
+        let tourIdx = 0;
+        let tourToken = 0;
+        let tourPrevState = null;
+
+        const TOUR_STEPS = [
+            { center: true, title: 'Знакомьтесь: админка', text: 'Сейчас покажу всё, что здесь есть. Листайте кнопками «Назад» / «Далее», стрелками ← → на клавиатуре или нажмите «Пропустить».' },
+            { target: '#adminPageSelect', place: 'bottom', title: 'Выбор страницы', text: 'Вверху выбирается, что редактируем: Главная, О себе, Родителям, Подросткам, Журнал, Отзывы, Документы, Заявки с сайта, SEO и соцсети, Медиафайлы, Публикация и настройки.' },
+            { target: '#adminStatusText', place: 'bottom', title: 'Статус и версия', text: 'Подсказка, что выбрано, когда сайт обновлялся в последний раз и сохранён ли черновик. Плашка «● Не опубликовано» загорается, когда есть свежие правки.' },
+            { target: '#adminUndoBtn', place: 'bottom', title: 'Отмена и возврат', text: 'Стрелки ↶ и ↷ отменяют и возвращают действия. Работают и горячие клавиши Ctrl/⌘ + Z и Ctrl/⌘ + Shift + Z.' },
+            { target: '#adminSaveBtn', place: 'bottom', title: 'Сохранить черновик', text: 'Сохраняет правки в этом браузере. Черновик не теряется при закрытии админки или вкладки — можно спокойно вернуться позже.' },
+            { target: '#adminPublishBtn', place: 'bottom', title: 'Опубликовать на сайте', text: 'Главная кнопка: отправляет изменения на сайт, и их видят все посетители. Перед отправкой админка спросит подтверждение.' },
+            { target: '#adminTourBtn', place: 'bottom', title: 'Кнопка «Все возможности»', text: 'Этот тур всегда можно запустить заново этой кнопкой. А кнопка «?» рядом открывает подробную инструкцию и горячие клавиши.' },
+            { page: 'index', target: '.admin-tabs', place: 'bottom', title: 'Разделы страницы', text: 'У «Главной» 12 разделов: Hero, О себе, Направления, Услуги, Процесс, Навигатор (квиз), Результат, Отзывы, FAQ, Бегущая строка, Контакты, Сайт. На телефоне они переключаются свайпом влево/вправо.' },
+            { page: 'index', target: '#adminSearchRow', place: 'bottom', title: 'Поиск по всему сайту', text: 'Введите слово — админка найдёт поля на всех страницах и перенесёт к нужному месту. Очень экономит время.' },
+            { page: 'index', target: '.admin-editor', place: 'right', title: 'Редактор', text: 'Слева — поля. Карточки двигаются за ☰, меняются стрелками ↑ ↓, удаляются ✕ и добавляются кнопкой «+ Добавить…». «Дублировать» копирует элемент, «Сбросить секцию» возвращает раздел к базовым данным.' },
+            { target: '#adminPreviewToggle', place: 'bottom', title: 'Предпросмотр', text: 'Справа сразу видно, как выглядит результат. На телефоне кнопка «Превью» открывает его поверх экрана.' },
+            { target: '#adminLivePreviewBtn', place: 'bottom', title: 'Живой сайт', text: 'Показывает настоящую страницу с вашими правками. В живом просмотре появляется переключатель «Компьютер / Планшет / Телефон» — удобно проверять мобильную версию.' },
+            { page: 'overview', target: '.admin-editor', place: 'right', title: 'Обзор', text: 'Сводка: предупреждения (заглушки контактов, доставка заявок), кнопка «Проверить сайт» — проверяет обязательные поля, ссылки, документы, alt-тексты — и История версий, откуда любую прошлую версию можно вернуть в черновик.' },
+            { page: 'parents', target: '.admin-editor', place: 'right', title: 'Страницы «Родителям» и «Подросткам»', text: 'Их контент правится так же: плашка, заголовок, подзаголовок, карточки «Ситуации» и список «Памятка».' },
+            { page: 'reviews', target: '.admin-editor', place: 'right', title: 'Отзывы и модерация', text: 'Очередь модерации: опубликовать или отклонить отзыв с этого браузера и с сервера. Можно добавить ответ — он покажется под отзывом на сайте — и управлять принципами публикации.' },
+            { page: 'requests', target: '.admin-editor', place: 'right', title: 'Заявки с сайта', text: 'CRM: поиск, фильтры по статусу и роли, заметки, экспорт в CSV, копирование контакта, переход в Telegram/WhatsApp. Кнопка «Загрузить с сервера» подтягивает заявки с других устройств.' },
+            { page: 'seo', target: '.admin-editor', place: 'right', title: 'SEO и соцсети', text: 'Для каждой из 7 страниц — Title и Description для поисковиков, подсказки по длине, OG-поля для соцсетей и превью: как увидят в Google и в карточке соцсети.' },
+            { page: 'media', target: '.admin-editor', place: 'right', title: 'Медиатека', text: 'Загрузка новых картинок и выбор из уже загруженных. Выбранное изображение сразу подставляется в нужное поле.' },
+            { page: 'settings', target: '.admin-editor', place: 'right', title: 'Публикация и настройки', text: 'Токен GitHub для публикации, доставка заявок (e-mail или webhook), контакты, кнопки «Скачать data.json», «Импорт из JSON» и «Сбросить всё к базовым».' },
+            { center: true, title: 'Это всё!', text: 'Теперь вы знаете все возможности админки. Нажмите «Показать все возможности» вверху в любой момент, чтобы пройти тур заново, а «?» откроет инструкцию.' }
+        ];
+
+        const tourTargetOf = (step) => {
+            if (!step || !step.target) return null;
+            const el = document.querySelector(step.target);
+            if (!el) return null;
+            const r = el.getBoundingClientRect();
+            if (r.width < 2 || r.height < 2) return null;
+            const cs = getComputedStyle(el);
+            if (cs.visibility === 'hidden' || cs.display === 'none') return null;
+            return el;
+        };
+
+        const tourPosition = () => {
+            if (!tourActive || !tourTip) return;
+            const step = TOUR_STEPS[tourIdx];
+            const target = tourTargetOf(step);
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            const tipW = Math.min(380, vw - 24);
+            tourTip.style.width = tipW + 'px';
+            const th = tourTip.offsetHeight || 210;
+            if (!target) {
+                tourSpot.style.opacity = '0';
+                tourTip.style.left = Math.round((vw - tipW) / 2) + 'px';
+                tourTip.style.top = Math.max(12, Math.round((vh - th) / 2)) + 'px';
+                return;
+            }
+            const r = target.getBoundingClientRect();
+            const pad = 8;
+            tourSpot.style.opacity = '1';
+            tourSpot.style.left = Math.max(4, r.left - pad) + 'px';
+            tourSpot.style.top = Math.max(4, r.top - pad) + 'px';
+            tourSpot.style.width = Math.min(vw - 8, r.width + pad * 2) + 'px';
+            tourSpot.style.height = Math.min(vh - 8, r.height + pad * 2) + 'px';
+            let left, top;
+            const spaceRight = vw - r.right;
+            const spaceLeft = r.left;
+            if (step.place === 'right' && spaceRight > tipW + 24) {
+                left = r.right + 16;
+                top = Math.max(12, Math.min(vh - th - 12, r.top + 48));
+            } else if (step.place === 'left' && spaceLeft > tipW + 24) {
+                left = r.left - tipW - 16;
+                top = Math.max(12, Math.min(vh - th - 12, r.top + 48));
+            } else {
+                const below = r.bottom + 14;
+                const above = r.top - th - 14;
+                if (below + th <= vh - 10) top = below;
+                else if (above >= 10) top = above;
+                else top = Math.max(12, Math.min(vh - th - 12, (vh - th) / 2));
+                left = r.left + r.width / 2 - tipW / 2;
+            }
+            left = Math.max(12, Math.min(vw - tipW - 12, left));
+            tourTip.style.left = Math.round(left) + 'px';
+            tourTip.style.top = Math.round(top) + 'px';
+        };
+
+        const tourRenderStep = (token) => {
+            const step = TOUR_STEPS[tourIdx];
+            if (!step || token !== tourToken) return;
+            if (tourStepEl) tourStepEl.textContent = 'Шаг ' + (tourIdx + 1) + ' из ' + TOUR_STEPS.length;
+            if (tourTitleEl) tourTitleEl.textContent = step.title;
+            if (tourTextEl) tourTextEl.textContent = step.text;
+            if (tourDotsEl) tourDotsEl.innerHTML = TOUR_STEPS.map((_, i) => '<span class="admin-tour__dot' + (i === tourIdx ? ' is-active' : (i < tourIdx ? ' is-done' : '')) + '"></span>').join('');
+            if (tourPrevBtn) tourPrevBtn.disabled = tourIdx === 0;
+            if (tourNextBtn) tourNextBtn.textContent = tourIdx === TOUR_STEPS.length - 1 ? 'Готово ✓' : 'Далее →';
+            const target = tourTargetOf(step);
+            if (target && step.target !== '.admin-editor' && step.target !== '#adminFormContainer' && target.scrollIntoView) {
+                try { target.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'auto' }); } catch (e) {}
+            }
+            tourPosition();
+            requestAnimationFrame(() => { if (token === tourToken) tourPosition(); });
+            setTimeout(() => { if (token === tourToken) tourPosition(); }, 340);
+        };
+
+        const tourShow = (idx) => {
+            tourIdx = Math.max(0, Math.min(TOUR_STEPS.length - 1, idx));
+            const token = ++tourToken;
+            const step = TOUR_STEPS[tourIdx];
+            if (step.page && pageSelect.value !== step.page) {
+                pageSelect.value = step.page;
+                pageSelect.dispatchEvent(new Event('change'));
+                setTimeout(() => tourRenderStep(token), 170);
+            } else {
+                tourRenderStep(token);
+            }
+        };
+
+        const tourNext = () => {
+            if (!tourActive) return;
+            if (tourIdx >= TOUR_STEPS.length - 1) endTour(true);
+            else tourShow(tourIdx + 1);
+        };
+        const tourPrevStep = () => { if (tourActive && tourIdx > 0) tourShow(tourIdx - 1); };
+
+        const endTour = (completed) => {
+            if (!tourActive) return;
+            tourActive = false;
+            tourToken++;
+            if (tourEl) { tourEl.classList.remove('is-open'); tourEl.setAttribute('aria-hidden', 'true'); }
+            if (tourSpot) tourSpot.style.opacity = '0';
+            adminModal.classList.remove('is-touring');
+            const prev = tourPrevState;
+            tourPrevState = null;
+            if (prev) {
+                if (currentPage !== prev.page) {
+                    pageSelect.value = prev.page;
+                    pageSelect.dispatchEvent(new Event('change'));
+                }
+                if (prev.page === 'index' && prev.section && currentSection !== prev.section) {
+                    currentSection = prev.section;
+                    updateUI();
+                }
+            }
+            if (completed) window.ObrazToast && window.ObrazToast.show('Тур завершён — теперь вы знаете все возможности админки');
+        };
+
+        const startTour = () => {
+            if (tourActive || !tourEl) return;
+            closeHelp();
+            tourPrevState = { page: currentPage, section: currentSection };
+            tourActive = true;
+            tourEl.classList.add('is-open');
+            tourEl.setAttribute('aria-hidden', 'false');
+            adminModal.classList.add('is-touring');
+            tourShow(0);
+        };
+
+        const tourBtn = document.getElementById('adminTourBtn');
+        if (tourBtn) tourBtn.addEventListener('click', startTour);
+        const guideTourBtn = document.getElementById('adminGuideTourBtn');
+        if (guideTourBtn) guideTourBtn.addEventListener('click', startTour);
+        if (tourPrevBtn) tourPrevBtn.addEventListener('click', tourPrevStep);
+        if (tourNextBtn) tourNextBtn.addEventListener('click', tourNext);
+        if (tourSkipBtn) tourSkipBtn.addEventListener('click', () => endTour(false));
+        window.addEventListener('resize', () => { if (tourActive) tourPosition(); }, { passive: true });
+        window.addEventListener('scroll', () => { if (tourActive) tourPosition(); }, { passive: true, capture: true });
 
         // Выход по клику на фон у модалки входа
         loginModal.addEventListener('click', (e) => { if (e.target === loginModal) loginModal.classList.remove('is-open'); });
@@ -1204,6 +1489,12 @@
             const key = (e.key || '').toLowerCase();
             const target = e.target;
             const typing = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT');
+            if (tourActive) {
+                if (key === 'escape') { e.preventDefault(); endTour(false); }
+                else if (key === 'arrowright') { e.preventDefault(); tourNext(); }
+                else if (key === 'arrowleft') { e.preventDefault(); tourPrevStep(); }
+                return;
+            }
             const helpOpen = helpModal && helpModal.classList.contains('is-open');
 
             if (helpOpen) {
