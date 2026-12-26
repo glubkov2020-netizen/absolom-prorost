@@ -25,29 +25,19 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Абсолем">
     <meta name="theme-color" content="#0F1326" media="(prefers-color-scheme: dark)">
+    <script id="theme-boot">
+        (function () {
+            try {
+                var t = localStorage.getItem('obraz_theme');
+                if (t !== 'dark' && t !== 'light') t = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+                if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+            } catch (e) {}
+        })();
+    </script>
     <link rel="preload" href="assets/fonts/manrope-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="assets/fonts/unbounded-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="assets/fonts/fonts.css?v=1">
-    <link rel="stylesheet" href="css/variables.css">
-    <link rel="stylesheet" href="css/base.css">
-    <link rel="stylesheet" href="css/background.css?v=2">
-    <link rel="stylesheet" href="css/layout.css?v=2">
-    <link rel="stylesheet" href="css/components.css?v=2">
-    <link rel="stylesheet" href="css/logo.css">
-    <link rel="stylesheet" href="css/animations.css">
-    <link rel="stylesheet" href="css/admin.css?v=9">
-    <link rel="stylesheet" href="css/themes.css?v=2">
-    <link rel="stylesheet" href="css/theme-switch.css">
-    <link rel="stylesheet" href="css/cookie.css">
-    <link rel="stylesheet" href="css/toast.css">
-    <link rel="stylesheet" href="css/search.css">
-    <link rel="stylesheet" href="css/chatbot.css?v=2">
-    <link rel="stylesheet" href="css/mobile-bar.css">
-    <link rel="stylesheet" href="css/responsive.css?v=3">
-    <link rel="stylesheet" href="css/redesign.css?v=10">
-    <link rel="stylesheet" href="css/floating-controls.css?v=3">
-    <link rel="stylesheet" href="css/mobile-wow.css?v=4">
-    <link rel="stylesheet" href="css/brand.css?v=1">
+    <link rel="stylesheet" href="css/site.bundle.css?v=1">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -89,7 +79,7 @@
 
     <header class="header" id="header">
         <div class="container header__inner">
-            <a href="index.html" class="logo" aria-label="Абсолем ПроРост — на главную"><img class="logo__img" src="assets/images/logo.png" alt="Абсолем ПроРост" width="85" height="42"></a>
+            <a href="index.html" class="logo" aria-label="Абсолем ПроРост — на главную"><img class="logo__img" src="assets/images/logo.webp" alt="Абсолем ПроРост" width="85" height="42"></a>
             <nav class="nav" id="nav" aria-label="Основная навигация">
                 <a href="about.html" class="nav__link">О себе</a>
                 <a href="parents.html" class="nav__link">Родителям</a>
@@ -148,7 +138,7 @@
             </div>
             <div class="footer__inner">
                 <div class="footer__col">
-                    <a href="index.html" class="footer__logo" aria-label="Абсолем ПроРост — на главную"><img src="assets/images/logo.png" alt="Абсолем ПроРост" width="105" height="52" loading="lazy"></a>
+                    <a href="index.html" class="footer__logo" aria-label="Абсолем ПроРост — на главную"><img src="assets/images/logo.webp" alt="Абсолем ПроРост" width="105" height="52" loading="lazy"></a>
                     <p>Карьерное консультирование и профориентация подростков и взрослых. Повышается учебная мотивация.</p>
                 </div>
                 <div class="footer__col">
@@ -174,20 +164,6 @@
         </div>
     </footer>
 
-    <script defer src="js/data.js?v=7"></script>
-    <script defer src="js/store.js?v=5"></script>
-    <script defer src="js/main.js"></script>
-    <script defer src="js/reveal.js"></script>
-    <script defer src="js/scroll-restore.js?v=2"></script>
-    <script defer src="js/render.js?v=10"></script>
-    <script defer src="js/lazy.js?v=11"></script>
-    <script defer src="js/theme.js"></script>
-    <script defer src="js/cookie.js"></script>
-    <script defer src="js/analytics.js"></script>
-    <script defer src="js/pdf-viewer.js?v=4"></script>
-    <script defer src="js/focus-trap.js?v=2"></script>
-    <script defer src="js/mobile-bar.js?v=3"></script>
-    <script defer src="js/mobile-gestures.js"></script>
-    <script defer src="js/mobile-wow.js?v=3"></script>
+    <script defer src="js/site.bundle.js?v=2"></script>
 </body>
 </html>

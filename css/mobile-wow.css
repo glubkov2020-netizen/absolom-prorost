@@ -413,7 +413,10 @@
     .footer__cta-title { font-size: 18px; }
     .footer__cta .btn { min-height: 48px; }
     .footer__inner { gap: 22px; margin-bottom: 22px; }
-    .footer__col a { padding: 4px 0; font-size: 14px; }
+    .footer__col a { padding: 9px 0; font-size: 14px; }
+    .footer__bottom a { padding: 8px 0; display: inline-block; }
+    .m-dot { width: 34px; height: 34px; }
+    .faq__cta-link { display: inline-block; padding: 8px 0; }
     .footer__bottom { font-size: 12px; gap: 8px; padding-top: 18px; }
 
     /* =====================================================

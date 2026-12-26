@@ -402,6 +402,8 @@
                 </div>
             </div>
         </div>`;
+    const preTrigger = document.getElementById('adminTrigger');
+    if (preTrigger) preTrigger.remove();
     document.body.insertAdjacentHTML('beforeend', ui + helpModalHtml + tourHtml + publishModalHtml + mediaModalHtml);
 
     let currentPage = 'overview';

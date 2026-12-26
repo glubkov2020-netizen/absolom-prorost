@@ -38,6 +38,8 @@
     let meta = null;
     let source = 'defaults';
     let fetchPromise = null;
+    let lastFetchAt = 0;
+    let lastResult = null;
 
     const readCache = () => {
         try {
@@ -95,6 +97,8 @@
                     meta = nextMeta;
                     writeCache(current, meta);
                 }
+                lastFetchAt = Date.now();
+                lastResult = { data: current, meta, changed };
                 return { data: current, meta, changed };
             })
             .catch((err) => {
@@ -158,7 +162,11 @@
         setPublished,
         reset,
         refresh: () => fetchPublished({ force: true }),
-        ready: () => fetchPublished(),
+        ready: () => {
+            if (fetchPromise) return fetchPromise;
+            if (lastResult && Date.now() - lastFetchAt < 15000) return Promise.resolve(lastResult);
+            return fetchPublished();
+        },
         getMeta: () => meta,
         isPreview: () => previewMode,
         stripMeta,
