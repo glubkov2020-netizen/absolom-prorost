@@ -217,14 +217,18 @@
                     </label>
                     <div class="admin-topbar__status" id="adminStatusText">Редактор контента</div>
                     <div class="admin-topbar__actions">
-                        <button class="btn btn--ghost admin-icon-btn" id="adminUndoBtn" title="Отменить (Ctrl+Z)" aria-label="Отменить" disabled>↶</button>
-                        <button class="btn btn--ghost admin-icon-btn" id="adminRedoBtn" title="Вернуть (Ctrl+Shift+Z)" aria-label="Вернуть" disabled>↷</button>
-                        <button class="btn btn--ghost admin-tool-btn" id="adminSaveBtn" title="Сохранить черновик в этом браузере (Ctrl/⌘ + S)">Сохранить черновик</button>
-                        <button class="btn btn--primary admin-tool-btn admin-tool-btn--save" id="adminPublishBtn" title="Опубликовать изменения для всех посетителей">Опубликовать на сайте</button>
-                        <button class="btn btn--ghost admin-icon-btn" id="adminClose" title="Закрыть админку (правки останутся в черновике)" aria-label="Закрыть">✕</button>
+                        <div class="admin-more" id="adminMore">
+                            <button class="btn btn--ghost admin-icon-btn" id="adminUndoBtn" title="Отменить (Ctrl+Z)" aria-label="Отменить" disabled>↶</button>
+                            <button class="btn btn--ghost admin-icon-btn" id="adminRedoBtn" title="Вернуть (Ctrl+Shift+Z)" aria-label="Вернуть" disabled>↷</button>
+                            <button class="btn btn--ghost admin-tool-btn" id="adminSaveBtn" title="Сохранить черновик в этом браузере (Ctrl/⌘ + S)">Сохранить черновик</button>
+                            <button class="btn btn--ghost admin-icon-btn" id="adminClose" title="Закрыть админку (правки останутся в черновике)" aria-label="Закрыть">✕</button>
+                            <button class="btn btn--ghost admin-icon-btn" id="adminHelpBtn" title="Инструкция и горячие клавиши (?)" aria-label="Инструкция">?</button>
+                            <button class="btn btn--ghost admin-tool-btn" id="adminLogout">Выйти</button>
+                        </div>
                         <button class="btn btn--primary admin-tool-btn admin-tour-btn" id="adminTourBtn" title="Показать все возможности админки — интерактивная экскурсия">✦ Все возможности</button>
-                        <button class="btn btn--ghost admin-icon-btn" id="adminHelpBtn" title="Инструкция и горячие клавиши (?)" aria-label="Инструкция">?</button>
-                        <button class="btn btn--ghost admin-tool-btn" id="adminLogout">Выйти</button>
+                        <button class="btn btn--primary admin-tool-btn admin-tool-btn--save" id="adminPublishBtn" title="Опубликовать изменения для всех посетителей">Опубликовать на сайте</button>
+                        <button class="btn btn--ghost admin-tool-btn admin-mobile-preview-btn" id="adminMobilePreviewBtn" title="Открыть предпросмотр" aria-label="Открыть предпросмотр" aria-expanded="false">Превью</button>
+                        <button class="btn btn--ghost admin-icon-btn admin-more-btn" id="adminMoreBtn" title="Другие действия" aria-label="Другие действия" aria-expanded="false" aria-controls="adminMore">•••</button>
                     </div>
                 </header>
                 <div class="admin-workspace">
@@ -1084,8 +1088,9 @@
             adminModal.classList.remove('is-open');
             document.body.style.overflow = '';
             syncDocumentTitle();
-            const preview = adminModal.querySelector('.admin-preview');
+            const preview = previewPanelEl();
             if (preview) preview.classList.remove('is-overlay');
+            syncPreviewLabels();
             if (dirtyNow()) {
                 scheduleDraftSave();
                 window.ObrazToast && window.ObrazToast.show('Черновик сохранён — правки не потеряются');
@@ -1349,9 +1354,37 @@
         });
 
         document.getElementById('adminPreviewToggle').addEventListener('click', () => {
-            const preview = adminModal.querySelector('.admin-preview');
-            if (preview) preview.classList.toggle('is-overlay');
+            const preview = previewPanelEl();
+            setPreviewOverlay(!(preview && preview.classList.contains('is-overlay')));
         });
+        const mobilePreviewBtn = document.getElementById('adminMobilePreviewBtn');
+        if (mobilePreviewBtn) mobilePreviewBtn.addEventListener('click', () => setPreviewOverlay(true));
+
+        // Мобильное меню «•••»: вторичные действия шапки
+        const moreBtnEl = document.getElementById('adminMoreBtn');
+        const moreMenuEl = document.getElementById('adminMore');
+        const setMoreOpen = (open) => {
+            if (!moreBtnEl || !moreMenuEl) return;
+            moreMenuEl.classList.toggle('is-open', open);
+            moreBtnEl.setAttribute('aria-expanded', open ? 'true' : 'false');
+        };
+        if (moreBtnEl && moreMenuEl) {
+            moreBtnEl.addEventListener('click', (e) => {
+                e.stopPropagation();
+                setMoreOpen(!moreMenuEl.classList.contains('is-open'));
+            });
+            moreMenuEl.addEventListener('click', (e) => {
+                if (e.target instanceof Element && e.target.closest('button')) setMoreOpen(false);
+            });
+            document.addEventListener('click', (e) => {
+                if (!moreMenuEl.classList.contains('is-open')) return;
+                if (moreMenuEl.contains(e.target) || moreBtnEl.contains(e.target)) return;
+                setMoreOpen(false);
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && moreMenuEl.classList.contains('is-open')) setMoreOpen(false);
+            });
+        }
 
         document.getElementById('adminLivePreviewBtn').addEventListener('click', toggleLivePreview);
 
@@ -1671,8 +1704,8 @@
                 e.preventDefault();
                 openHelp();
             } else if (key === 'escape' && !document.querySelector('.modal.is-open:not(#adminModal)')) {
-                const preview = adminModal.querySelector('.admin-preview');
-                if (preview && preview.classList.contains('is-overlay')) preview.classList.remove('is-overlay');
+                const preview = previewPanelEl();
+                if (preview && preview.classList.contains('is-overlay')) setPreviewOverlay(false);
             }
         });
 
@@ -1793,6 +1826,28 @@
         } catch (e) {}
     };
 
+    const previewPanelEl = () => adminModal.querySelector('.admin-preview');
+    const syncPreviewLabels = () => {
+        const preview = previewPanelEl();
+        const insideBtn = document.getElementById('adminPreviewToggle');
+        const mobileBtn = document.getElementById('adminMobilePreviewBtn');
+        const open = !!(preview && preview.classList.contains('is-overlay'));
+        if (insideBtn) {
+            insideBtn.textContent = open ? '← Редактор' : 'Превью';
+            insideBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+        if (mobileBtn) {
+            mobileBtn.textContent = open ? '← Редактор' : 'Превью';
+            mobileBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+    };
+    const setPreviewOverlay = (open) => {
+        const preview = previewPanelEl();
+        if (!preview) return;
+        preview.classList.toggle('is-overlay', !!open);
+        syncPreviewLabels();
+    };
+
     const openLivePreview = () => {
         const url = livePreviewUrl();
         if (!url) {
@@ -1811,8 +1866,9 @@
         if (btn) { btn.classList.add('is-active'); btn.textContent = 'Выключить живой сайт'; btn.setAttribute('aria-pressed', 'true'); }
         const ws = document.getElementById('adminWidthSwitch');
         if (ws) ws.hidden = false;
-        const previewPanel = adminModal.querySelector('.admin-preview');
+        const previewPanel = previewPanelEl();
         if (previewPanel && isMobileAdmin()) previewPanel.classList.add('is-overlay');
+        syncPreviewLabels();
         applyLiveWidth(liveWidth);
     };
 

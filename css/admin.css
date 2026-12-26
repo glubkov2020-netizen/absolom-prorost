@@ -894,3 +894,48 @@
 @media (max-width: 640px) {
     .admin-pubdiff__actions .btn { flex: 1 1 100%; justify-content: center; }
 }
+
+/* =========================================================
+   КОМПАКТНАЯ ШАПКА АДМИНКИ НА ТЕЛЕФОНЕ: МЕНЮ «•••»
+   ========================================================= */
+.admin-more { display: contents; }
+.admin-topbar__actions #adminUndoBtn { order: 1; }
+.admin-topbar__actions #adminRedoBtn { order: 2; }
+.admin-topbar__actions #adminSaveBtn { order: 3; }
+.admin-topbar__actions #adminTourBtn { order: 4; }
+.admin-topbar__actions #adminPublishBtn { order: 5; }
+.admin-topbar__actions #adminClose { order: 6; }
+.admin-topbar__actions #adminHelpBtn { order: 7; }
+.admin-topbar__actions #adminLogout { order: 8; }
+.admin-topbar__actions #adminMobilePreviewBtn { order: 9; display: none; }
+.admin-topbar__actions #adminMoreBtn { order: 20; display: none; }
+
+@media (max-width: 900px) {
+    .admin-topbar__actions #adminMobilePreviewBtn { display: inline-flex; align-items: center; justify-content: center; }
+}
+@media (max-width: 640px) {
+    .admin-topbar__actions { position: relative; flex-wrap: nowrap; gap: 5px; width: 100%; }
+    .admin-more { display: none; }
+    .admin-more.is-open {
+        display: flex; flex-direction: column; align-items: stretch; gap: 6px;
+        position: absolute; top: calc(100% + 8px); right: 0; z-index: 80;
+        min-width: 240px; padding: 10px;
+        background: var(--color-surface, #fff);
+        border: 1px solid var(--color-border);
+        border-radius: 16px;
+        box-shadow: 0 26px 50px -20px rgba(15, 19, 38, .55);
+    }
+    .admin-more.is-open > .btn { width: 100%; justify-content: flex-start; text-align: left; padding: 10px 12px; font-size: 13px; }
+    .admin-more.is-open #adminUndoBtn::after { content: ' Отменить действие'; }
+    .admin-more.is-open #adminRedoBtn::after { content: ' Вернуть действие'; }
+    .admin-more.is-open #adminClose::after { content: ' Закрыть админку'; }
+    .admin-more.is-open #adminHelpBtn::after { content: ' Инструкция и клавиши'; }
+    .admin-topbar__actions #adminMoreBtn {
+        display: inline-flex; align-items: center; justify-content: center;
+        flex: 0 0 38px; width: 38px; height: 38px; padding: 0;
+        font-size: 16px; line-height: 1; letter-spacing: 1px;
+    }
+    .admin-topbar__actions #adminTourBtn { flex: 0 1 auto; padding: 8px 9px; font-size: 10px; white-space: nowrap; min-width: 0; }
+    .admin-topbar__actions #adminPublishBtn { flex: 1 1 auto; padding: 8px 10px; font-size: 11px; white-space: nowrap; min-width: 0; }
+    .admin-topbar__actions #adminMobilePreviewBtn { flex: 0 0 auto; padding: 8px 10px; font-size: 11px; white-space: nowrap; }
+}
