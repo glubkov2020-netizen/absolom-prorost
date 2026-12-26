@@ -88,6 +88,7 @@
         }
         const again = document.getElementById('quizAgain');
         if (again) again.addEventListener('click', restart);
+        if (window.ObrazAnalytics && window.ObrazAnalytics.event) window.ObrazAnalytics.event('quiz-complete', res.title || who);
     };
 
     const bindQuestion = (quiz) => {

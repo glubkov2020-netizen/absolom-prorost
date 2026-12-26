@@ -202,6 +202,7 @@
                         <span>Страница</span>
                         <select id="adminPageSelect" class="form__input">
                             <option value="overview">Обзор</option>
+                            <option value="stats">Статистика</option>
                             <option value="index">Главная</option>
                             <option value="about">О себе</option>
                             <option value="journal">Журнал</option>
@@ -427,6 +428,12 @@
     let requestRole = 'all';
     let siteCheckResults = null;
     let siteCheckRunning = false;
+    let statsRange = '7d';
+    let statsData = null;
+    let statsLoading = false;
+    let statsError = '';
+    let statsFetchedAt = 0;
+    let statsAutoRequested = false;
     let mediaFiles = [];
     let mediaUploading = false;
     let mediaPickTarget = '';
@@ -1545,6 +1552,11 @@
             if (t.closest('[data-pub-action="site-check"]')) { runSiteCheck(); return; }
             if (t.closest('[data-pub-action="copy-script"]')) { copyAppsScriptSnippet(); return; }
             if (t.closest('[data-pub-action="fetch-inbox"]')) { fetchInbox(); return; }
+            if (t.closest('[data-stats-action="save-token"]')) { saveStatsToken(); renderEditor(); return; }
+            if (t.closest('[data-stats-action="load"]')) { loadStats(); return; }
+            if (t.closest('[data-stats-action="download"]')) { downloadStatsJson(); return; }
+            const statsRangeBtn = t.closest('[data-stats-range]');
+            if (statsRangeBtn) { statsRange = statsRangeBtn.dataset.statsRange; loadStats(); return; }
             if (t.closest('[data-version-restore]')) {
                 const idx = Number(t.closest('[data-version-restore]').dataset.versionRestore);
                 restoreVersion(idx);
@@ -1770,7 +1782,7 @@
         }
     };
 
-    const PAGE_LABELS = { overview: 'Обзор', index: 'Главная', about: 'О себе', parents: 'Родителям', teens: 'Подросткам', journal: 'Журнал', reviews: 'Отзывы', documents: 'Документы', requests: 'Заявки с сайта', seo: 'SEO и соцсети', media: 'Медиафайлы', settings: 'Публикация и настройки' };
+    const PAGE_LABELS = { overview: 'Обзор', stats: 'Статистика', index: 'Главная', about: 'О себе', parents: 'Родителям', teens: 'Подросткам', journal: 'Журнал', reviews: 'Отзывы', documents: 'Документы', requests: 'Заявки с сайта', seo: 'SEO и соцсети', media: 'Медиафайлы', settings: 'Публикация и настройки' };
     const SECTION_LABELS = {
         hero: 'Hero', about: 'О себе', directions: 'Направления', services: 'Услуги', process: 'Процесс',
         quiz: 'Навигатор', result: 'Результат', reviews: 'Отзывы', faq: 'FAQ', marquee: 'Бегущая строка',
@@ -2739,6 +2751,228 @@
         return out.length ? `<div class="admin-req-actions">${out.join('')}</div>` : '';
     };
 
+
+    // =========================================================
+    // СТАТИСТИКА: контент сайта + GoatCounter API (посетители, страницы,
+    // источники, браузеры, ОС, экраны, страны, языки, события).
+    // API-токен хранится только в этом браузере (localStorage) и не публикуется.
+    // =========================================================
+    const STATS_TOKEN_KEY = 'obraz_goatcounter_token';
+
+    const getStatsToken = () => { try { return String(localStorage.getItem(STATS_TOKEN_KEY) || '').trim(); } catch (e) { return ''; } };
+    const getStatsCode = () => {
+        const raw = (adminData && adminData.site && adminData.site.goatcounter) || '';
+        const norm = window.ObrazAnalytics && window.ObrazAnalytics.normalize ? window.ObrazAnalytics.normalize(raw) : String(raw).trim().toLowerCase();
+        return norm || '';
+    };
+    const saveStatsToken = () => {
+        const inp = document.getElementById('statsTokenInput');
+        const val = inp ? String(inp.value || '').trim() : '';
+        try { localStorage.setItem(STATS_TOKEN_KEY, val); } catch (e) {}
+        window.ObrazToast && window.ObrazToast.show(val ? 'Токен API сохранён в этом браузере' : 'Токен API удалён');
+    };
+
+    const statsPeriod = (range) => {
+        const end = new Date();
+        end.setMinutes(0, 0, 0);
+        let start = null;
+        if (range === 'today') { start = new Date(); start.setHours(0, 0, 0, 0); }
+        else if (range === '7d') { start = new Date(end.getTime() - 6 * 864e5); start.setHours(0, 0, 0, 0); }
+        else if (range === '30d') { start = new Date(end.getTime() - 29 * 864e5); start.setHours(0, 0, 0, 0); }
+        return { start: start ? start.toISOString() : '', end: end.toISOString() };
+    };
+
+    const statsApi = async (code, token, path, params) => {
+        const qs = new URLSearchParams(params || {}).toString();
+        const r = await fetch(`https://${code}.goatcounter.com/api/v0/${path}${qs ? '?' + qs : ''}`, {
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }
+        });
+        if (!r.ok) {
+            let extra = '';
+            try { const j = await r.json(); extra = j && (j.error || (j.errors ? JSON.stringify(j.errors) : '')) || ''; } catch (e) {}
+            throw new Error('HTTP ' + r.status + (extra ? ': ' + extra : ''));
+        }
+        return r.json();
+    };
+    const statsPause = (ms) => new Promise(r => setTimeout(r, ms));
+
+    const loadStats = async () => {
+        if (statsLoading) return;
+        statsError = '';
+        const code = getStatsCode();
+        const token = getStatsToken();
+        if (!code) {
+            statsError = 'Код счётчика GoatCounter не задан. Укажите его в «Публикация и настройки» → блок «Сайт и контакты» (или на главной → «Сайт»), затем сохраните черновик, опубликуйте и вернитесь сюда.';
+            statsData = null;
+            renderEditor();
+            return;
+        }
+        if (!token) {
+            statsError = 'Не указан API-токен GoatCounter — без него админка не может запросить статистику. Создайте токен в GoatCounter (меню пользователя → API), вставьте его ниже и нажмите «Сохранить токен». Токен хранится только в этом браузере.';
+            statsData = null;
+            renderEditor();
+            return;
+        }
+        statsLoading = true;
+        statsError = '';
+        renderEditor();
+        try {
+            const period = statsPeriod(statsRange);
+            const base = {};
+            if (period.start) base.start = period.start;
+            base.end = period.end;
+            const total = await statsApi(code, token, 'stats/total', base);
+            await statsPause(300);
+            const hits = await statsApi(code, token, 'stats/hits', Object.assign({}, base, { limit: 60, group: 'day' }));
+            const extra = {};
+            for (const pg of ['toprefs', 'browsers', 'systems', 'sizes', 'locations', 'languages']) {
+                await statsPause(300);
+                try { extra[pg] = await statsApi(code, token, 'stats/' + pg, Object.assign({}, base, { limit: 15 })); }
+                catch (e) { extra[pg] = { stats: [], error: e.message }; }
+            }
+            statsData = { total, hits, extra, range: statsRange, fetchedAt: Date.now() };
+            statsFetchedAt = Date.now();
+            statsAutoRequested = true;
+        } catch (e) {
+            statsError = 'Не удалось загрузить статистику: ' + (e && e.message ? e.message : 'ошибка сети') + '. Проверьте API-токен (GoatCounter → меню пользователя → API), код счётчика и что сайт открыт по HTTPS или localhost.';
+        }
+        statsLoading = false;
+        renderEditor();
+    };
+
+    const scheduleStatsAutoLoad = () => {
+        if (statsAutoRequested || currentPage !== 'stats') return;
+        if (!getStatsCode() || !getStatsToken() || statsData || statsLoading || statsError) return;
+        statsAutoRequested = true;
+        setTimeout(() => { if (currentPage === 'stats' && !statsLoading && !statsData && !statsError) loadStats(); }, 100);
+    };
+
+    const downloadStatsJson = () => {
+        if (!statsData) { window.ObrazToast && window.ObrazToast.show('Сначала загрузите статистику'); return; }
+        const blob = new Blob([JSON.stringify(statsData, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'statistika-sayta-' + new Date().toISOString().slice(0, 10) + '.json';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    };
+
+    const statsBars = (rows, opts) => {
+        const list = (rows || []).filter(x => x && (x.name || x.path) && x.count != null).slice(0, (opts && opts.limit) || 12);
+        if (!list.length) return '<p class="admin-hint">Нет данных за выбранный период.</p>';
+        const max = Math.max.apply(null, list.map(x => Number(x.count) || 0)) || 1;
+        return `<div class="admin-bars">${list.map(x => {
+            const name = String(x.name || x.path || '');
+            const count = Number(x.count) || 0;
+            const pct = Math.max(3, Math.round(count / max * 100));
+            return `<div class="admin-bar-row" title="${esc(name)} — ${count}">
+                <span class="admin-bar-name">${esc(name)}</span>
+                <span class="admin-bar-track"><span class="admin-bar-fill" style="width:${pct}%"></span></span>
+                <span class="admin-bar-val">${count}</span>
+            </div>`;
+        }).join('')}</div>`;
+    };
+
+    const statsDaysChart = (stats) => {
+        const days = (stats || []).filter(s => s && s.day).map(s => ({ day: s.day, count: Number(s.daily || s.weekly || s.monthly || s.count || 0) }));
+        if (!days.length) return '';
+        const cut = days.slice(-30);
+        const max = Math.max.apply(null, cut.map(d => d.count)) || 1;
+        return `<div class="admin-chart" role="img" aria-label="Посещения по дням">${cut.map(d => {
+            const h = Math.max(4, Math.round(d.count / max * 100));
+            let label = d.day.slice(5);
+            try { label = new Date(d.day + 'T00:00:00').toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' }); } catch (e) {}
+            return `<span class="admin-chart__col" title="${esc(d.day)} — ${d.count}"><span class="admin-chart__bar" style="height:${h}%"></span><span class="admin-chart__label">${esc(label)}</span></span>`;
+        }).join('')}</div>`;
+    };
+
+    const renderStatsData = () => {
+        if (statsLoading) return '<p class="admin-hint">Загружаю данные из GoatCounter…</p>';
+        if (statsError) return `<p class="admin-warn" style="margin:0;">${esc(statsError)}</p>`;
+        if (!statsData) return '<p class="admin-hint">Нажмите «Загрузить статистику», чтобы получить данные из GoatCounter.</p>';
+        const t = statsData.total || {};
+        const hits = (statsData.hits && statsData.hits.hits) || [];
+        const isEv = (h) => h && (h.event || String(h.path || '').indexOf('event/') === 0);
+        const events = hits.filter(isEv);
+        const pages = hits.filter(h => !isEv(h));
+        const ex = (k) => (statsData.extra && statsData.extra[k] && statsData.extra[k].stats) || [];
+        const when = new Date(statsData.fetchedAt).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+        const periodLabels = { today: 'сегодня', '7d': '7 дней', '30d': '30 дней', all: 'всё время' };
+        return `
+            <p class="admin-hint" style="margin-top:0;">Данные GoatCounter на ${esc(when)} · период: ${esc(periodLabels[statsData.range] || statsData.range)}.</p>
+            <div class="admin-stats admin-stats--4">
+                <div class="admin-stat"><span class="admin-stat__num">${Number(t.total || 0)}</span><span class="admin-stat__label">Просмотров и событий</span><span class="admin-stat__hint">включая события</span></div>
+                <div class="admin-stat"><span class="admin-stat__num">${Number(t.total_events || 0)}</span><span class="admin-stat__label">Событий</span><span class="admin-stat__hint">клики, формы, чат и др.</span></div>
+                <div class="admin-stat"><span class="admin-stat__num">${pages.length}</span><span class="admin-stat__label">Страниц с просмотрами</span><span class="admin-stat__hint">в топе за период</span></div>
+                <div class="admin-stat"><span class="admin-stat__num">${events.length}</span><span class="admin-stat__label">Видов событий</span><span class="admin-stat__hint">в топе за период</span></div>
+            </div>
+            ${statsDaysChart(t.stats) ? `<div class="admin-panel"><h3 class="admin-panel__title">Посещения по дням</h3>${statsDaysChart(t.stats)}</div>` : ''}
+            <div class="admin-two-col">
+                <div class="admin-panel"><h3 class="admin-panel__title">Страницы</h3>${statsBars(pages.map(h => ({ name: (h.title ? h.title + ' — ' : '') + h.path, count: h.count })), { limit: 15 })}</div>
+                <div class="admin-panel"><h3 class="admin-panel__title">События</h3>${statsBars(events.map(h => ({ name: String(h.path || '').replace(/^event\//, ''), count: h.count })), { limit: 15 })}</div>
+                <div class="admin-panel"><h3 class="admin-panel__title">Источники переходов</h3>${statsBars(ex('toprefs'))}</div>
+                <div class="admin-panel"><h3 class="admin-panel__title">Браузеры</h3>${statsBars(ex('browsers'))}</div>
+                <div class="admin-panel"><h3 class="admin-panel__title">Операционные системы</h3>${statsBars(ex('systems'))}</div>
+                <div class="admin-panel"><h3 class="admin-panel__title">Ширина экрана</h3>${statsBars(ex('sizes'))}</div>
+                <div class="admin-panel"><h3 class="admin-panel__title">Страны</h3>${statsBars(ex('locations'))}</div>
+                <div class="admin-panel"><h3 class="admin-panel__title">Языки</h3>${statsBars(ex('languages'))}</div>
+            </div>`;
+    };
+
+    const buildStatsHtml = () => {
+        const d = adminData || {};
+        const code = getStatsCode();
+        const token = getStatsToken();
+        const reviews = (d.reviewsPage && d.reviewsPage.items) || [];
+        const published = reviews.filter(r => !r.status || r.status === 'published').length;
+        const reqs = loadRequests();
+        const counts = [
+            [(d.directions && d.directions.items || []).length, 'Направлений'],
+            [(d.services && d.services.items || []).length, 'Услуг'],
+            [(d.process && d.process.steps || []).length, 'Шагов процесса'],
+            [(d.quiz && d.quiz.questions || []).length, 'Вопросов навигатора'],
+            [(d.faq && d.faq.items || []).length, 'Вопросов FAQ'],
+            [((d.journalPage && d.journalPage.items) || []).length, 'Статей журнала'],
+            [published, 'Опубликовано отзывов'],
+            [reviews.length - published, 'Отзывов на модерации'],
+            [((d.documentsPage && d.documentsPage.docs) || []).length, 'Документов'],
+            [reqs.length, 'Заявок в этом браузере']
+        ];
+        const ranges = [{ id: 'today', label: 'Сегодня' }, { id: '7d', label: '7 дней' }, { id: '30d', label: '30 дней' }, { id: 'all', label: 'Всё время' }];
+        return `
+            <div class="admin-overview admin-stats-page">
+                <div class="admin-overview__head">
+                    <div>
+                        <h2 class="admin-overview__title">Статистика</h2>
+                        <p class="admin-overview__sub">Всё, что можно собрать по сайту: контент, посещаемость, источники, устройства, география и события.</p>
+                    </div>
+                    <div class="admin-overview__actions">
+                        <button type="button" class="btn btn--primary" data-stats-action="load">${statsLoading ? 'Загружаю…' : 'Загрузить статистику'}</button>
+                        <button type="button" class="btn btn--ghost" data-stats-action="download">Скачать JSON</button>
+                    </div>
+                </div>
+                <div class="admin-panel">
+                    <h3 class="admin-panel__title">Контент сайта</h3>
+                    <div class="admin-stats">
+                        ${counts.map(([n, l]) => `<div class="admin-stat"><span class="admin-stat__num">${n}</span><span class="admin-stat__label">${esc(l)}</span></div>`).join('')}
+                    </div>
+                </div>
+                <div class="admin-panel">
+                    <h3 class="admin-panel__title">Аналитика посещений и событий (GoatCounter)</h3>
+                    ${!code ? '<p class="admin-warn" style="margin-top:0;">Код счётчика не задан. Укажите его в «Публикация и настройки» → «Сайт и контакты» (поле «Код счётчика GoatCounter»), сохраните и опубликуйте сайт.</p>' : `<p class="admin-hint" style="margin-top:0;">Счётчик активен: <strong>${esc(code)}.goatcounter.com</strong>. Что собирается: просмотры страниц, события (клики по Telegram/WhatsApp/e-mail/телефону, кнопкам записи, чату, поиску, документам, FAQ, отправке форм, прохождению навигатора, переключению темы, «поделиться»), источники переходов, браузеры, ОС, ширина экрана, страны и языки. Без cookie и без хранения IP.</p>`}
+                    <label class="form__label">API-токен GoatCounter для админки (хранится только в этом браузере и не публикуется)<input type="password" id="statsTokenInput" class="form__input" value="${esc(token)}" placeholder="Вставьте токен из GoatCounter → меню пользователя → API" autocomplete="off"></label>
+                    <div class="admin-settings__row">
+                        <button type="button" class="btn btn--ghost" data-stats-action="save-token">Сохранить токен</button>
+                    </div>
+                    <p class="admin-hint">Как получить токен: войдите в свой счётчик на goatcounter.com → меню пользователя (справа сверху) → <strong>API</strong> → создайте ключ и скопируйте его сюда. Токен нужен только для чтения статистики в админке.</p>
+                    <div class="admin-range" role="group" aria-label="Период статистики">
+                        ${ranges.map(r => `<button type="button" class="admin-range__btn ${statsRange === r.id ? 'is-active' : ''}" data-stats-range="${r.id}">${r.label}</button>`).join('')}
+                    </div>
+                    ${renderStatsData()}
+                </div>
+            </div>`;
+    };
+
     const buildOverviewHtml = () => {
         const d = adminData || {};
         const meta = window.ObrazStore && window.ObrazStore.getMeta ? window.ObrazStore.getMeta() : null;
@@ -3412,6 +3646,10 @@
             html += `<button class="btn btn--ghost" data-add="${key}.cards" data-add-template='{"title":"Заголовок","text":"Описание"}' style="width:100%;">+ Добавить карточку</button>`;
             html += `<label class="form__label">Заголовок блока «Памятка»<input type="text" class="form__input" data-bind="${key}.listTitle" value="${esc(pg.listTitle || '')}"></label>`;
             html += `<label class="form__label">Пункты (по одному в строке)<textarea class="form__input" rows="6" data-bind="${key}.list">${esc((pg.list || []).join('\n'))}</textarea></label>`;
+        } else if (currentPage === 'stats') {
+            currentSection = 'stats';
+            html += buildStatsHtml();
+            scheduleStatsAutoLoad();
         } else if (currentPage === 'overview') {
             currentSection = 'overview';
             html += buildOverviewHtml();
@@ -3525,7 +3763,7 @@
             });
         });
 
-        const servicePage = currentPage === 'overview' || currentPage === 'settings' || currentPage === 'requests' || currentPage === 'media';
+        const servicePage = currentPage === 'overview' || currentPage === 'settings' || currentPage === 'requests' || currentPage === 'media' || currentPage === 'stats';
         if (searchRow) searchRow.style.display = servicePage ? 'none' : '';
         const globalBox = document.getElementById('adminGlobalResults');
         if (globalBox && servicePage) { globalBox.hidden = true; }

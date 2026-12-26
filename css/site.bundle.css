@@ -1998,6 +1998,45 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
     .admin-topbar__actions #adminMobilePreviewBtn { flex: 0 0 auto; padding: 8px 10px; font-size: 11px; white-space: nowrap; }
 }
 
+/* ===== Статистика: графики, полосы, диапазоны ===== */
+.admin-stats--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.admin-stats-page .admin-stat { cursor: default; }
+.admin-stats-page .admin-stat:hover { border-color: var(--color-border); box-shadow: none; }
+.admin-range { display: flex; flex-wrap: wrap; gap: 8px; }
+.admin-range__btn {
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--color-border);
+    background: var(--color-bg-alt);
+    color: var(--color-dark);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color .15s ease, background .15s ease, color .15s ease;
+}
+.admin-range__btn:hover { border-color: var(--color-accent); }
+.admin-range__btn.is-active { background: var(--color-accent); border-color: transparent; color: #1E2A5A; font-weight: 700; }
+.admin-bars { display: flex; flex-direction: column; gap: 8px; }
+.admin-bar-row { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(60px, 1fr) auto; align-items: center; gap: 10px; font-size: 12.5px; }
+.admin-bar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text); }
+.admin-bar-track { height: 8px; border-radius: 99px; background: var(--color-bg-alt); overflow: hidden; }
+.admin-bar-fill { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--color-secondary), var(--color-accent)); }
+.admin-bar-val { min-width: 32px; text-align: right; font-weight: 700; color: var(--color-dark); font-variant-numeric: tabular-nums; }
+.admin-chart { display: flex; align-items: flex-end; gap: 4px; height: 120px; padding: 6px 2px 0; overflow-x: auto; }
+.admin-chart__col { flex: 1 0 14px; min-width: 12px; max-width: 26px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; }
+.admin-chart__bar { width: 100%; min-height: 3px; border-radius: 4px 4px 2px 2px; background: linear-gradient(180deg, var(--color-accent), var(--color-secondary)); }
+.admin-chart__label { font-size: 9px; color: var(--color-muted); white-space: nowrap; }
+.admin-two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.admin-warn { padding: 10px 12px; border-radius: 10px; background: #FFF4E5; border: 1px solid #F5D3A6; color: #8A4B00; font-size: 13px; line-height: 1.5; }
+[data-theme="dark"] .admin-bar-track { background: rgba(255,255,255,.08); }
+[data-theme="dark"] .admin-warn { background: rgba(242,140,40,.14); border-color: rgba(242,140,40,.35); color: #FFC37A; }
+@media (max-width: 900px) {
+    .admin-two-col { grid-template-columns: 1fr; }
+    .admin-stats--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .admin-bar-row { grid-template-columns: minmax(0, 1.2fr) minmax(50px, 1fr) auto; }
+}
+
 /* ===== themes.css ===== */
 /* =========================================
    ТЁМНАЯ ТЕМА
@@ -5542,6 +5581,9 @@ img { background: var(--color-bg-alt); }
        1. ПРОИЗВОДИТЕЛЬНОСТЬ
        ===================================================== */
     .site-bg { display: none !important; }
+    /* На телефоне полоса прокрутки не должна отнимать ширину у фиксированной нижней панели */
+    html { scrollbar-width: none; -ms-overflow-style: none; }
+    html::-webkit-scrollbar { width: 0; height: 0; }
     body {
         background: linear-gradient(180deg, #FFFDFA 0%, #FCF8F4 42%, #F7F3FC 100%) !important;
         background-attachment: scroll;
@@ -6070,8 +6112,21 @@ img { background: var(--color-bg-alt); }
     /* =====================================================
        11. НИЖНЯЯ ПАНЕЛЬ
        ===================================================== */
-    .mobile-bar__btn { padding: 6px 2px; font-size: 9px; gap: 3px; }
+    .mobile-bar {
+        box-sizing: border-box;
+        padding-left: 4px;
+        padding-right: 4px;
+    }
+    .mobile-bar__btn {
+        flex: 1 1 0;
+        min-width: 0;
+        padding: 6px 2px;
+        font-size: 9px;
+        gap: 3px;
+    }
+    .mobile-bar__btn--cta { font-size: 8.5px; letter-spacing: -0.01em; }
     .mobile-bar__btn span {
+        display: block;
         max-width: 100%;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -6086,12 +6141,9 @@ img { background: var(--color-bg-alt); }
     /* =====================================================
        12. ПЛАВАЮЩИЕ КНОПКИ И ЧАТ
        ===================================================== */
-    .chat-launcher {
-        right: 16px !important;
-        bottom: calc(80px + env(safe-area-inset-bottom)) !important;
-        z-index: 140 !important;
-        transition: transform .18s ease, opacity .18s ease;
-    }
+    /* Плавающий пузырь чата на телефоне не нужен: чат открывается из нижней панели.
+       Так он не перекрывает иллюстрацию и контент. */
+    .chat-launcher { display: none !important; }
     .chat-panel {
         z-index: 170 !important;
         height: 92dvh;

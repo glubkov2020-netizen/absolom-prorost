@@ -14,6 +14,9 @@
        1. ПРОИЗВОДИТЕЛЬНОСТЬ
        ===================================================== */
     .site-bg { display: none !important; }
+    /* На телефоне полоса прокрутки не должна отнимать ширину у фиксированной нижней панели */
+    html { scrollbar-width: none; -ms-overflow-style: none; }
+    html::-webkit-scrollbar { width: 0; height: 0; }
     body {
         background: linear-gradient(180deg, #FFFDFA 0%, #FCF8F4 42%, #F7F3FC 100%) !important;
         background-attachment: scroll;
@@ -542,8 +545,21 @@
     /* =====================================================
        11. НИЖНЯЯ ПАНЕЛЬ
        ===================================================== */
-    .mobile-bar__btn { padding: 6px 2px; font-size: 9px; gap: 3px; }
+    .mobile-bar {
+        box-sizing: border-box;
+        padding-left: 4px;
+        padding-right: 4px;
+    }
+    .mobile-bar__btn {
+        flex: 1 1 0;
+        min-width: 0;
+        padding: 6px 2px;
+        font-size: 9px;
+        gap: 3px;
+    }
+    .mobile-bar__btn--cta { font-size: 8.5px; letter-spacing: -0.01em; }
     .mobile-bar__btn span {
+        display: block;
         max-width: 100%;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -558,12 +574,9 @@
     /* =====================================================
        12. ПЛАВАЮЩИЕ КНОПКИ И ЧАТ
        ===================================================== */
-    .chat-launcher {
-        right: 16px !important;
-        bottom: calc(80px + env(safe-area-inset-bottom)) !important;
-        z-index: 140 !important;
-        transition: transform .18s ease, opacity .18s ease;
-    }
+    /* Плавающий пузырь чата на телефоне не нужен: чат открывается из нижней панели.
+       Так он не перекрывает иллюстрацию и контент. */
+    .chat-launcher { display: none !important; }
     .chat-panel {
         z-index: 170 !important;
         height: 92dvh;
