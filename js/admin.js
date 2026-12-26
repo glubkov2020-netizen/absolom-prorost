@@ -3119,6 +3119,8 @@
                     <label class="form__label">E-mail для заявок с формы (FormSubmit, необязательно)<input type="email" class="form__input" data-bind="site.formEmail" value="${esc(adminData.site.formEmail || '')}" placeholder="name@example.ru"></label>
                     <label class="form__label">Webhook для заявок (URL, необязательно)<input type="url" class="form__input" data-bind="site.webhookUrl" value="${esc(adminData.site.webhookUrl || '')}" placeholder="https://…"></label>
                     <p class="admin-hint">Заявки и отзывы с формы уходят на этот e-mail (через FormSubmit) или на webhook. Если оба пусты — форма предложит посетителю написать в Telegram/на почту.</p>
+                    <label class="form__label">Код счётчика GoatCounter (необязательно)<input type="text" class="form__input" data-bind="site.goatcounter" value="${esc(adminData.site.goatcounter || '')}" placeholder="например, absolom"></label>
+                    <p class="admin-hint">Код — это поддомен из адреса счётчика на goatcounter.com: например, <strong>absolom</strong> из <span>https://absolom.goatcounter.com</span>. Счётчик подключается только после нажатия «Опубликовать на сайте» и работает у всех посетителей. Если поле пустое — аналитика не загружается. Свой счётчик можно бесплатно создать на goatcounter.com.</p>
                 `;
             }
         } else if (currentPage === 'about') {

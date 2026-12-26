@@ -6,10 +6,20 @@
     <title>Сведения об исполнителе и реквизиты — Абсолем ПроРост</title>
     <meta name="description" content="Кто оказывает услуги «Абсолем ПроРост», в каком формате проходят консультации, как оплатить и получить закрывающие документы.">
     <meta name="theme-color" content="#F28C28">
+    <meta name="theme-color" content="#0F1326" media="(prefers-color-scheme: dark)">
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem('obraz_theme');
+                if (t !== 'dark' && t !== 'light') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                document.documentElement.setAttribute('data-theme', t);
+            } catch (e) {}
+        })();
+    </script>
     <link rel="icon" href="../images/favicon.svg" type="image/svg+xml">
     <link rel="preload" href="../fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="../fonts/fonts.css?v=2">
-    <link rel="stylesheet" href="docs.css?v=3">
+    <link rel="stylesheet" href="docs.css?v=4">
 </head>
 <body>
     <header class="doc-topbar">
@@ -19,6 +29,8 @@
             </a>
             <nav class="doc-topbar__nav" aria-label="Навигация по документам">
                 <a class="doc-back" href="../../documents.html" target="_top">← Все документы</a>
+                <a class="doc-home" href="../../index.html" target="_top">На главную</a>
+                <button class="doc-theme" type="button" id="docThemeSwitch" aria-label="Включить тёмную тему" title="Тёмная тема" aria-pressed="false"><span aria-hidden="true">☾</span></button>
             </nav>
         </div>
     </header>
@@ -150,6 +162,6 @@
         </div>
     </footer>
 
-    <script defer src="docs.js?v=3"></script>
+    <script defer src="docs.js?v=4"></script>
 </body>
 </html>

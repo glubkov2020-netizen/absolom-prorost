@@ -55,3 +55,43 @@
         .then((d) => { if (d && d.site) apply(d.site); })
         .catch(() => {});
 })();
+
+(function () {
+    // Переключатель темы: общий ключ с основным сайтом (obraz_theme)
+    const KEY = 'obraz_theme';
+    const root = document.documentElement;
+    const btn = document.getElementById('docThemeSwitch');
+
+    const resolve = () => {
+        try {
+            const stored = localStorage.getItem(KEY);
+            if (stored === 'dark' || stored === 'light') return stored;
+        } catch (e) {}
+        try { return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch (e) { return 'light'; }
+    };
+
+    const apply = (theme) => {
+        root.setAttribute('data-theme', theme);
+        if (!btn) return;
+        const icon = btn.querySelector('[aria-hidden="true"]');
+        if (icon) icon.textContent = theme === 'dark' ? '☀' : '☾';
+        btn.setAttribute('aria-label', theme === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему');
+        btn.setAttribute('title', theme === 'dark' ? 'Светлая тема' : 'Тёмная тема');
+        btn.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
+    };
+
+    apply(resolve());
+
+    if (btn) {
+        btn.addEventListener('click', () => {
+            const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            try { localStorage.setItem(KEY, next); } catch (e) {}
+            apply(next);
+        });
+    }
+
+    // Если тему переключили на сайте в другой вкладке — подхватываем
+    window.addEventListener('storage', (e) => {
+        if (e.key === KEY) apply(resolve());
+    });
+})();

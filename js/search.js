@@ -187,10 +187,21 @@
         });
 
         // Documents
+        const DOC_KEYWORDS = {
+            'privacy.html': 'конфиденциальность конфиденциальности приватность защита данных персональные данные 152-фз',
+            'consent.html': 'согласие на обработку данных пдн персональные данные',
+            'consent-review.html': 'отзыв согласие на публикацию отзыва',
+            'terms.html': 'соглашение правила сайта условия использования',
+            'offer.html': 'оферта договор оплата возврат перенос консультационные услуги',
+            'cookie.html': 'cookie куки локальное хранилище cookies',
+            'requisites.html': 'реквизиты исполнитель инн огрн оплата'
+        };
         (d.documentsPage?.docs || []).forEach((it, i) => {
+            const fileName = String(it.file || '').split('/').pop();
             push({
                 kind: 'document', page: 'documents',
                 title: it.title, text: it.subtitle || '',
+                keywords: DOC_KEYWORDS[fileName] || '',
                 url: 'documents.html',
                 section: '.docs__list',
                 selector: `.doc-item:nth-child(${i + 1})`

@@ -7,7 +7,8 @@ window.OBRAZ_DEFAULTS = {
         email: "hello@example.com",
         formEmail: "",
         webhookUrl: "",
-        inboxUrl: ""
+        inboxUrl: "",
+        goatcounter: ""
     },
     marquee: {
         items: [
@@ -317,49 +318,49 @@ window.OBRAZ_DEFAULTS = {
                 description: "Профориентация подростков 12–17 лет, карьерное консультирование взрослых, работа с образом Я. Стратегическое тьюторство: конкретные шаги, а не общие направления.",
                 ogTitle: "Абсолем ПроРост — профориентация и карьерное консультирование",
                 ogDescription: "Помогаю подросткам и взрослым найти свой путь в профессии: конкретный список вузов, пошаговый план и реальные профпробы.",
-                ogImage: "assets/images/hero-consultant.jpg"
+                ogImage: "assets/images/og-cover.jpg"
             },
             about: {
                 title: "О себе — Абсолем ПроРост",
                 description: "Образовательный консультант: 10+ лет преподавания в университете, 3 года практики профориентации и карьерного консультирования детей, подростков и взрослых.",
                 ogTitle: "О себе — Абсолем ПроРост",
                 ogDescription: "Образовательный консультант: 10+ лет преподавания в университете, 3 года практики профориентации и карьерного консультирования.",
-                ogImage: "assets/images/hero-consultant.jpg"
+                ogImage: "assets/images/og-cover.jpg"
             },
             journal: {
                 title: "Журнал — Абсолем ПроРост",
                 description: "Заметки из практики: как выбрать вуз без давления, что такое «Точка роста» и как решиться на смену профессии после 30.",
                 ogTitle: "Журнал — Абсолем ПроРост",
                 ogDescription: "Заметки из практики про профориентацию, выбор вуза и смену профессии.",
-                ogImage: "assets/images/hero-consultant.jpg"
+                ogImage: "assets/images/og-cover.jpg"
             },
             reviews: {
                 title: "Отзывы — Абсолем ПроРост",
                 description: "Отзывы клиентов о профориентации и карьерном консультировании. Оставить отзыв можно на сайте — публикация после согласования.",
                 ogTitle: "Отзывы — Абсолем ПроРост",
                 ogDescription: "Отзывы клиентов о профориентации и карьерном консультировании.",
-                ogImage: "assets/images/hero-consultant.jpg"
+                ogImage: "assets/images/og-cover.jpg"
             },
             documents: {
                 title: "Документы — Абсолем ПроРост",
                 description: "Политика обработки персональных данных, согласие на обработку данных, пользовательское соглашение, договор-оферта и официальная информация.",
                 ogTitle: "Документы — Абсолем ПроРост",
                 ogDescription: "Правовая информация и документы сайта «Абсолем ПроРост».",
-                ogImage: "assets/images/hero-consultant.jpg"
+                ogImage: "assets/images/og-cover.jpg"
             },
             parents: {
                 title: "Родителям — Абсолем ПроРост",
                 description: "Как помочь подростку выбрать профессию без давления и ссор: реальные варианты поступления, опора на интересы, спокойный план шагов.",
                 ogTitle: "Родителям — Абсолем ПроРост",
                 ogDescription: "Помогаю семье пройти выбор профессии спокойно: интересы, реальные варианты и понятный план.",
-                ogImage: "assets/images/hero-consultant.jpg"
+                ogImage: "assets/images/og-cover.jpg"
             },
             teens: {
                 title: "Подросткам — Абсолем ПроРост",
                 description: "Выбор профессии и поступление без скучных тестов: разговор о тебе, реальные пробы, список вузов и СПО под твои интересы.",
                 ogTitle: "Подросткам — Абсолем ПроРост",
                 ogDescription: "Разбираемся, что нравится и что получается, пробуем на практике и собираем личный план шагов.",
-                ogImage: "assets/images/hero-consultant.jpg"
+                ogImage: "assets/images/og-cover.jpg"
             }
         }
     }
@@ -1843,9 +1844,9 @@ window.OBRAZ_DEFAULTS = {
     const MODULES = [
         { key: 'toast', src: 'js/toast.js?v=3' },
         // В живом превью (iframe) и на ?preview=1 админка не нужна
-        { key: 'admin', src: 'js/admin.js?v=20' },
-        { key: 'search', src: 'js/search.js?v=6' },
-        { key: 'chat', src: 'js/chatbot.js?v=8' },
+        { key: 'admin', src: 'js/admin.js?v=21' },
+        { key: 'search', src: 'js/search.js?v=7' },
+        { key: 'chat', src: 'js/chatbot.js?v=9' },
         { key: 'spotlight', src: 'js/spotlight.js?v=2' }
     ].filter(m => !(m.key === 'admin' && inPreviewFrame));
     const byKey = {};
@@ -2063,25 +2064,50 @@ window.OBRAZ_DEFAULTS = {
 (function () {
     const KEY = 'obraz_goatcounter_code';
 
-    const getCode = () => {
-        try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; }
-    };
-    const setCode = (code) => {
-        try { localStorage.setItem(KEY, code); } catch (e) {}
-        if (code) injectCounter(code);
+    // Код счётчика — это поддомен из адреса вида https://<code>.goatcounter.com
+    const normalize = (raw) => {
+        let code = String(raw || '').trim().toLowerCase();
+        code = code.replace(/^https?:\/\//, '').replace(/\.goatcounter\.com.*$/, '').replace(/\/.*$/, '');
+        return /^[a-z0-9][a-z0-9-]{1,58}$/.test(code) ? code : '';
     };
 
+    const getCode = () => {
+        // Основной источник — опубликованные настройки сайта (site.goatcounter):
+        // так счётчик работает у всех посетителей, а не только в браузере администратора.
+        try {
+            const d = window.ObrazStore && typeof window.ObrazStore.load === 'function' ? window.ObrazStore.load() : null;
+            const fromData = normalize(d && d.site && d.site.goatcounter);
+            if (fromData) return fromData;
+        } catch (e) {}
+        // Запасной вариант — код, сохранённый локально в этом браузере.
+        try { return normalize(localStorage.getItem(KEY) || ''); } catch (e) { return ''; }
+    };
+
+    const setCode = (code) => {
+        const clean = normalize(code);
+        try { localStorage.setItem(KEY, clean); } catch (e) {}
+        if (clean) injectCounter(clean);
+    };
+
+    let injectedCode = '';
     const injectCounter = (code) => {
+        code = normalize(code);
         if (!code) return;
-        if (document.querySelector('script[data-goatcounter]')) return;
+        const existing = document.querySelector('script[data-goatcounter]');
+        if (existing) {
+            if (injectedCode === code) return;
+            existing.remove();
+        }
+        injectedCode = code;
         const s = document.createElement('script');
         s.async = true;
         s.setAttribute('data-goatcounter', `https://${code}.goatcounter.com/count`);
-        s.src = '//gc.zgo.at/count.js';
+        s.src = 'https://gc.zgo.at/count.js';
         document.head.appendChild(s);
     };
 
     const fetchStats = async (code) => {
+        code = normalize(code) || getCode();
         if (!code) return null;
         try {
             const r = await fetch(`https://${code}.goatcounter.com/api/v0/stats/hits?limit=10`, {
@@ -2099,8 +2125,13 @@ window.OBRAZ_DEFAULTS = {
         if (code) injectCounter(code);
     };
 
-    window.ObrazAnalytics = { getCode, setCode, fetchStats, injectCounter };
+    window.ObrazAnalytics = { getCode, setCode, fetchStats, injectCounter, normalize };
     document.addEventListener('DOMContentLoaded', init);
+    // Данные сайта подгружаются асинхронно — если код пришёл позже, подключаем счётчик.
+    window.addEventListener('obraz:data-changed', () => {
+        const code = getCode();
+        if (code && !document.querySelector('script[data-goatcounter]')) injectCounter(code);
+    });
 })();
 
 /* ===== pdf-viewer.js ===== */
