@@ -30,4 +30,4 @@ python3 -m http.server 1200
 ## Публикация
 
 Сайт опубликован через GitHub Pages:  
-https://glubkov2020-netizen.github.io/absolom-prorost/
+https://absolom-prorost.vercel.app/

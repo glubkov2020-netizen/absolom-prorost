@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://glubkov2020-netizen.github.io/absolom-prorost/sitemap.xml
+Sitemap: https://absolom-prorost.vercel.app/sitemap.xml

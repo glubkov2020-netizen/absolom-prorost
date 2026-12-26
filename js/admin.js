@@ -30,7 +30,7 @@
     const LEGACY_MIGRATED = 'obraz_legacy_migrated_v1';
     const LEGACY_KEY = 'obraz_data_v2';
     const DEFAULT_PUB = { owner: 'glubkov2020-netizen', repo: 'absolom-prorost', branch: 'main', path: 'data.json', token: '' };
-    const SITE_URL = 'https://glubkov2020-netizen.github.io/absolom-prorost/';
+    const SITE_URL = 'https://absolom-prorost.vercel.app/';
 
     const clone = (v) => JSON.parse(JSON.stringify(v));
     const stripMeta = (d) => {
