@@ -11,7 +11,7 @@
         el.innerHTML = `
             <p class="cookie-banner__text">
                 Мы используем cookies, чтобы сайт работал корректно и запоминал ваши предпочтения.
-                <a href="documents.html">Политика конфиденциальности</a>.
+                <a href="documents.html">Политика обработки персональных данных</a>.
             </p>
             <div class="cookie-banner__actions">
                 <button class="btn btn--primary" id="cookieAccept" style="padding:10px 18px;font-size:13px;">Принять</button>

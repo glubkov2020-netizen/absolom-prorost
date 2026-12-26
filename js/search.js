@@ -288,7 +288,7 @@
     };
 
     const renderDefault = () => {
-        const samples = ['профориентация', 'ВУЗ', 'карьера', 'подростки', 'стоимость', 'онлайн', 'документы'];
+        const samples = ['профориентация', 'вуз', 'карьера', 'подростки', 'стоимость', 'онлайн', 'документы'];
         results.innerHTML = `
             <p class="search-modal__hint" style="padding-bottom:6px;">Начните вводить или выберите тему:</p>
             <div class="search-modal__suggest">
@@ -428,7 +428,7 @@
                     <h2 class="search-modal__title">Что найти?</h2>
                     <div class="search-modal__field">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-                        <input type="search" id="searchInput" class="search-modal__input" placeholder="Например: ВУЗ, профориентация, отзывы…" autocomplete="off" aria-label="Поисковый запрос">
+                        <input type="search" id="searchInput" class="search-modal__input" placeholder="Например: вуз, профориентация, отзывы…" autocomplete="off" aria-label="Поисковый запрос">
                     </div>
                     <div class="search-modal__filters" id="searchChips"></div>
                     <div class="search-modal__results" id="searchResults" role="region" aria-label="Результаты поиска" aria-live="polite"></div>

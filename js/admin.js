@@ -3171,7 +3171,7 @@
             });
             html += `<div class="admin-split-buttons">
                 <button class="btn btn--ghost" data-add="journalPage.items" data-add-template='{"date":"Дата","title":"Новая статья","excerpt":"Описание","body":""}'>+ Пустая статья</button>
-                <button class="btn btn--ghost" data-add="journalPage.items" data-add-template='{"date":"Дата","title":"Полезная статья: как выбрать ВУЗ","excerpt":"Коротко о главном: о чём статья и кому она поможет.","body":"Введение\n\nПроблема\n\nПошаговый план\n1. Первый шаг\n2. Второй шаг\n3. Третий шаг\n\nЧастые ошибки\n\nЧто делать дальше"}'>+ Шаблон «Полезная статья»</button>
+                <button class="btn btn--ghost" data-add="journalPage.items" data-add-template='{"date":"Дата","title":"Полезная статья: как выбрать вуз","excerpt":"Коротко о главном: о чём статья и кому она поможет.","body":"Введение\n\nПроблема\n\nПошаговый план\n1. Первый шаг\n2. Второй шаг\n3. Третий шаг\n\nЧастые ошибки\n\nЧто делать дальше"}'>+ Шаблон «Полезная статья»</button>
                 <button class="btn btn--ghost" data-add="journalPage.items" data-add-template='{"date":"Дата","title":"Кейс: как клиент нашёл своё направление","excerpt":"Ситуация, что делали и к какому результату пришли.","body":"Ситуация\n\nС чего начали\n\nЧто делали на консультациях\n\nРезультат\n\nВывод"}'>+ Шаблон «Кейс»</button>
             </div>`;
         } else if (currentPage === 'reviews') {
