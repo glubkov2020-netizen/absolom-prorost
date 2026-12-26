@@ -1,5 +1,5 @@
 /* Сервис-воркер «Абсолем ПроПрост»: офлайн-режим и ускорение повторных загрузок */
-const VERSION = 'obraz-v2';
+const VERSION = 'obraz-v3';
 const CORE = [
     './',
     './index.html',
@@ -12,7 +12,7 @@ const CORE = [
     './404.html',
     './offline.html',
     './css/site.bundle.css?v=8',
-    './js/site.bundle.js?v=11',
+    './js/site.bundle.js?v=12',
     './assets/fonts/fonts.css?v=2',
     './assets/fonts/manrope.woff2',
     './assets/fonts/unbounded.woff2',

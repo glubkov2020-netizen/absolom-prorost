@@ -2013,8 +2013,8 @@ window.OBRAZ_DEFAULTS = {
                         }
                     }))
                 });
-            } else {
-                svcEl.textContent = '';
+            } else if (svcEl.parentNode) {
+                svcEl.parentNode.removeChild(svcEl);
             }
         }
 
@@ -2036,8 +2036,8 @@ window.OBRAZ_DEFAULTS = {
                         }
                     }))
                 });
-            } else {
-                revEl.textContent = '';
+            } else if (revEl.parentNode) {
+                revEl.parentNode.removeChild(revEl);
             }
         }
 

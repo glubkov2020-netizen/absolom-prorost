@@ -624,8 +624,8 @@
                         }
                     }))
                 });
-            } else {
-                svcEl.textContent = '';
+            } else if (svcEl.parentNode) {
+                svcEl.parentNode.removeChild(svcEl);
             }
         }
 
@@ -647,8 +647,8 @@
                         }
                     }))
                 });
-            } else {
-                revEl.textContent = '';
+            } else if (revEl.parentNode) {
+                revEl.parentNode.removeChild(revEl);
             }
         }
 
