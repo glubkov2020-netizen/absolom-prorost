@@ -43,7 +43,7 @@
 
     const ICON_EXPAND = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v6h6M20 10V4h-6M14 4l6 6M10 20l-6-6"/></svg>';
     const ICON_COLLAPSE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6M20 14v6h-6M14 20l6-6M10 4l-6 6"/></svg>';
-    const ICON_CHAT = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.2c-4.97 0-9 3.6-9 8.1 0 2.15.94 4.09 2.5 5.48L5 21l4.28-2.06c.86.17 1.76.26 2.72.26 4.97 0 9-3.6 9-8.1S16.97 3.2 12 3.2z" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="8.4" cy="11.4" r="1.15" fill="currentColor"/><circle cx="12" cy="11.4" r="1.15" fill="currentColor"/><circle cx="15.6" cy="11.4" r="1.15" fill="currentColor"/></svg>';
+    const ICON_CHAT = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" fill="currentColor" transform="translate(0 .7)" d="M8 4.8h8a5 5 0 0 1 5 5v2a5 5 0 0 1-5 5h-2.4L12 20.4l-1.6-3.6H8a5 5 0 0 1-5-5v-2a5 5 0 0 1 5-5zM7.6 9.55a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5zM12 9.55a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5zM16.4 9.55a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5z"/></svg>';
 
     const html = `
         <button class="chat-launcher" id="chatLauncher" type="button" aria-label="Открыть помощника">
@@ -1279,6 +1279,9 @@
         const wrap = document.createElement('div');
         wrap.innerHTML = html;
         document.body.appendChild(wrap);
+        const launcherNow = document.getElementById('chatLauncher');
+        // Показываем сразу (без ожидания requestAnimationFrame: в фоновой вкладке он не срабатывает)
+        if (launcherNow) launcherNow.classList.add('is-ready');
 
         updateQuickLinks();
 

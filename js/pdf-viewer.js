@@ -3,12 +3,15 @@
     // HTML документа загружается через fetch и вставляется в Shadow DOM модального окна
     // вместе со своим docs.css — стили документов не конфликтуют со стилями сайта.
     const MODAL_ID = 'pdfModal';
+    const DOCS_CSS = 'assets/docs/docs.css?v=5';
     const cache = new Map();
     let shadow = null;
     let scroller = null;
+    let tocHandler = null;
     let tocObserver = null;
     let currentDocUrl = '';
     let linksBound = false;
+    let shellBuilt = false;
     let openSeq = 0;
 
     const modalHtml = `
@@ -36,6 +39,8 @@
 
     // Переменные из docs.css: :root внутри Shadow DOM не срабатывает,
     // поэтому объявляем их на :host — дальше они наследуются содержимым.
+    // Тёмная тема: селектор html[data-theme="dark"] внутрь Shadow DOM не проникает,
+    // поэтому тему дублируем атрибутом на хосте (:host([data-theme="dark"])).
     const shadowVars = `
         :host {
             --ink: #1B1F3B;
@@ -62,13 +67,35 @@
             display: block;
             height: 100%;
         }
+        :host([data-theme="dark"]) {
+            color-scheme: dark;
+            --ink: #F2F0FA;
+            --ink-soft: #D8D4EC;
+            --text: #E6E3F2;
+            --muted: #A9A6C0;
+            --bg: #0F1326;
+            --bg-alt: #0A0D1C;
+            --surface: #171C36;
+            --border: #2A3050;
+            --accent: #F28C28;
+            --accent-soft: #3A2A17;
+            --violet: #B9A6F0;
+            --violet-soft: #262045;
+            --blue: #6FB7F0;
+            --blue-soft: #14283D;
+            --purple: #E08AD0;
+            --orange: #F2A466;
+            --green: #63D49F;
+            --green-soft: #123324;
+            --shadow: 0 24px 60px -34px rgba(0, 0, 0, .7);
+        }
         .doc-scroll {
             height: 100%;
             overflow-y: auto;
             overflow-x: hidden;
             -webkit-overflow-scrolling: touch;
             overscroll-behavior: contain;
-            scroll-behavior: smooth;
+            scroll-behavior: auto;
             font-family: var(--font);
             font-size: 16px;
             line-height: 1.7;
@@ -78,6 +105,26 @@
                 radial-gradient(900px 560px at -8% 108%, rgba(108, 87, 184, .14), transparent 58%),
                 linear-gradient(180deg, #FFFDFA 0%, #FCF8F4 45%, #F7F3FC 100%);
         }
+        :host([data-theme="dark"]) .doc-scroll {
+            background:
+                radial-gradient(1100px 620px at 100% -8%, rgba(242, 140, 40, .14), transparent 60%),
+                radial-gradient(900px 560px at -8% 108%, rgba(108, 87, 184, .18), transparent 58%),
+                linear-gradient(180deg, #0F1326 0%, #0C1020 45%, #0A0D1C 100%);
+        }
+        :host([data-theme="dark"]) .doc-topbar {
+            background: rgba(15, 19, 38, .94);
+            border-bottom-color: var(--border);
+            box-shadow: 0 8px 24px -20px rgba(0, 0, 0, .8);
+        }
+        :host([data-theme="dark"]) .doc-brand {
+            background: #FFFFFF;
+            padding: 4px 10px;
+            border-radius: 12px;
+        }
+        :host([data-theme="dark"]) .doc-footer { background: rgba(15, 19, 38, .72); }
+        :host([data-theme="dark"]) .doc-kicker,
+        :host([data-theme="dark"]) .doc-toc a.is-active { color: #FFC28A; }
+        :host([data-theme="dark"]) ::selection { background: var(--accent); color: #1E2A5A; }
         .doc-state {
             display: flex;
             align-items: center;
@@ -92,27 +139,61 @@
             background: var(--bg);
         }
         .doc-state--error { color: #B42318; }
+        :host([data-theme="dark"]) .doc-state--error { color: #FF9B8A; }
         .doc-scroll .doc-topbar, .doc-scroll .doc-main { pointer-events: auto; }
         @media (prefers-reduced-motion: reduce) {
             .doc-scroll { scroll-behavior: auto; }
         }
     `;
 
+    // Держим data-theme на хосте в актуальном состоянии (и при переключении темы на сайте)
+    const syncTheme = () => {
+        const host = document.getElementById('pdfViewer');
+        if (!host) return;
+        const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+        if (dark) host.setAttribute('data-theme', 'dark');
+        else host.removeAttribute('data-theme');
+    };
+    try {
+        new MutationObserver(syncTheme).observe(document.documentElement, {
+            attributes: true,
+            attributeFilter: ['data-theme']
+        });
+    } catch (e) {}
+
+    const teardownToc = () => {
+        if (scroller && tocHandler) scroller.removeEventListener('scroll', tocHandler);
+        tocHandler = null;
+        if (tocObserver) { tocObserver.disconnect(); tocObserver = null; }
+    };
+
     const ensureShadow = () => {
         mount();
         const host = document.getElementById('pdfViewer');
+        if (!host) return null;
         if (!shadow || shadow.host !== host) {
             shadow = host.attachShadow({ mode: 'open' });
+            shellBuilt = false;
             linksBound = false;
             bindLinks(shadow);
         }
+        if (!shellBuilt) {
+            // Каркас (стили + скроллер) создаём один раз и переиспользуем между открытиями
+            const cssHref = new URL(DOCS_CSS, location.href).href;
+            shadow.innerHTML = `<style>${shadowVars}</style><link rel="stylesheet" href="${cssHref}"><div class="doc-scroll" id="docScroll" tabindex="-1"></div>`;
+            scroller = shadow.getElementById('docScroll');
+            shellBuilt = true;
+        }
+        syncTheme();
         return shadow;
     };
 
     const setState = (text, isError) => {
-        const sh = ensureShadow();
-        sh.innerHTML = `<style>${shadowVars}</style><div class="doc-state${isError ? ' doc-state--error' : ''}">${text}</div>`;
-        scroller = null;
+        teardownToc();
+        ensureShadow();
+        if (!scroller) return;
+        scroller.scrollTop = 0;
+        scroller.innerHTML = `<div class="doc-state${isError ? ' doc-state--error' : ''}">${text}</div>`;
     };
 
     const rewriteUrls = (root, docUrl) => {
@@ -154,24 +235,22 @@
     const renderDoc = (html, docUrl) => {
         const parsed = new DOMParser().parseFromString(html, 'text/html');
         parsed.querySelectorAll('script').forEach((s) => s.remove());
-        const cssHref = new URL('docs.css?v=3', docUrl).href;
 
         const body = parsed.body;
         rewriteUrls(body, docUrl);
         applyContacts(body);
 
-        const sh = ensureShadow();
-        sh.innerHTML = `<style>${shadowVars}</style>
-            <link rel="stylesheet" href="${cssHref}">
-            <div class="doc-scroll" id="docScroll" tabindex="-1">${body.innerHTML}</div>`;
+        ensureShadow();
+        if (!scroller) return;
         currentDocUrl = docUrl;
-        scroller = sh.getElementById('docScroll');
-        setupToc(sh);
-        bindLinks(sh);
+        teardownToc();
+        scroller.scrollTop = 0;
+        scroller.innerHTML = body.innerHTML;
+        setupToc(shadow);
     };
 
     const setupToc = (sh) => {
-        if (tocObserver) { tocObserver.disconnect(); tocObserver = null; }
+        teardownToc();
         const links = Array.from(sh.querySelectorAll('.doc-toc a'));
         if (!links.length || !scroller) return;
         const map = new Map();
@@ -185,6 +264,7 @@
 
         const setActive = (link) => links.forEach(a => a.classList.toggle('is-active', a === link));
         const update = () => {
+            if (!scroller) return;
             const box = scroller.getBoundingClientRect();
             const line = 110;
             let best = null;
@@ -196,7 +276,13 @@
             setActive(map.get(best));
         };
 
-        scroller.addEventListener('scroll', update, { passive: true });
+        let ticking = false;
+        tocHandler = () => {
+            if (ticking) return;
+            ticking = true;
+            requestAnimationFrame(() => { ticking = false; update(); });
+        };
+        scroller.addEventListener('scroll', tocHandler, { passive: true });
         update();
     };
 
@@ -210,7 +296,10 @@
             if (href.startsWith('#')) {
                 e.preventDefault();
                 const target = sh.querySelector('#' + CSS.escape(href.slice(1)));
-                if (target) target.scrollIntoView({ block: 'start' });
+                if (target && scroller) {
+                    const top = target.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+                    scroller.scrollTo({ top, behavior: 'smooth' });
+                }
                 return;
             }
             let abs;
@@ -274,9 +363,8 @@
         m.classList.remove('is-open');
         m.setAttribute('aria-hidden', 'true');
         document.body.style.overflow = '';
-        if (tocObserver) { tocObserver.disconnect(); tocObserver = null; }
-        if (shadow) shadow.innerHTML = '';
-        scroller = null;
+        teardownToc();
+        if (scroller) scroller.innerHTML = '';
     };
 
     document.addEventListener('click', (e) => {

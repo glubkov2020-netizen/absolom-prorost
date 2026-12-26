@@ -7,7 +7,7 @@
         // В живом превью (iframe) и на ?preview=1 админка не нужна
         { key: 'admin', src: 'js/admin.js?v=22' },
         { key: 'search', src: 'js/search.js?v=7' },
-        { key: 'chat', src: 'js/chatbot.js?v=12' },
+        { key: 'chat', src: 'js/chatbot.js?v=13' },
         { key: 'spotlight', src: 'js/spotlight.js?v=2' }
     ].filter(m => !(m.key === 'admin' && inPreviewFrame));
     const byKey = {};
@@ -40,11 +40,11 @@
         try { if (window.matchMedia('(min-width: 769px)').matches) load(['chat']); } catch (e) {}
     };
     const scheduleWarm = () => {
-        if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 2500 });
-        else setTimeout(warm, 1800);
+        if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 700 });
+        else setTimeout(warm, 350);
     };
-    if (document.readyState === 'complete') scheduleWarm();
-    else window.addEventListener('load', scheduleWarm, { once: true });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', scheduleWarm, { once: true });
+    else scheduleWarm();
 
     // 2. Первое касание/клик/клавиша — только крошечный toast (нужен для сообщений формам), без тяжёлых модулей
     const events = ['pointerdown', 'keydown', 'touchstart'];

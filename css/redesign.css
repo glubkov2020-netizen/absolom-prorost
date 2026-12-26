@@ -1740,13 +1740,22 @@ img { background: var(--color-bg-alt); }
 }
 
 /* Просмотр документов в модальном окне */
+/* Тяжёлый blur на весь экран убран — именно он вызывал лаги при открытии документа */
+#pdfModal {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(15, 19, 38, .62);
+}
+#pdfModal.is-open { animation: none; }
 #pdfModal .modal__panel {
     max-width: min(980px, calc(100vw - 28px));
     width: 100%;
     padding: clamp(18px, 3vw, 30px);
+    animation: none;
+    box-shadow: 0 24px 60px rgba(15, 19, 38, .3);
 }
 #pdfModal .modal__title { margin-bottom: 8px; }
-#pdfModal .doc-viewer { height: min(68vh, 760px); }
+#pdfModal .doc-viewer { height: min(68vh, 760px); contain: strict; }
 @media (max-width: 768px) {
     #pdfModal { padding: 8px; }
     #pdfModal .modal__panel { padding: 18px 12px 14px; max-height: 94vh; }
