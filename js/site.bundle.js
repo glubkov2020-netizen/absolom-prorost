@@ -1847,7 +1847,7 @@ window.OBRAZ_DEFAULTS = {
         // В живом превью (iframe) и на ?preview=1 админка не нужна
         { key: 'admin', src: 'js/admin.js?v=22' },
         { key: 'search', src: 'js/search.js?v=7' },
-        { key: 'chat', src: 'js/chatbot.js?v=9' },
+        { key: 'chat', src: 'js/chatbot.js?v=10' },
         { key: 'spotlight', src: 'js/spotlight.js?v=2' }
     ].filter(m => !(m.key === 'admin' && inPreviewFrame));
     const byKey = {};
