@@ -21,7 +21,8 @@
             el.className = 'form__field-error';
             el.id = key;
             el.setAttribute('role', 'alert');
-            field.insertAdjacentElement('afterend', el);
+            const host = field.closest('label.form__label') || field;
+            host.insertAdjacentElement('afterend', el);
         }
         el.textContent = msg;
         field.setAttribute('aria-invalid', 'true');

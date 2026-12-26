@@ -1801,6 +1801,7 @@
             if (meta && meta.updatedAt) info += ' · на сайте версия от ' + fmtDate(meta.updatedAt);
             if (hasChanges && draftSavedAt) info += ' · черновик сохранён ' + new Date(draftSavedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
             if (statusText.textContent !== info) statusText.textContent = info;
+            if (statusText.title !== info) statusText.title = info;
         }
         syncDocumentTitle();
     };
