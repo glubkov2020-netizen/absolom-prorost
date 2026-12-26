@@ -636,6 +636,48 @@ window.OBRAZ_DEFAULTS = {
     });
 })();
 
+// ===== Горизонтальная прокрутка лент колёсиком мыши =====
+(function () {
+    const SCROLLER = '.chat-panel__suggest, .m-carousel, .hero__badges, [data-wheel-x]';
+
+    const isScrollableX = (el) => el && el.scrollWidth - el.clientWidth > 4;
+
+    document.addEventListener('wheel', (e) => {
+        if (e.ctrlKey || e.defaultPrevented) return;
+        const t = e.target instanceof Element ? e.target : null;
+        if (!t) return;
+        const el = t.closest(SCROLLER);
+        if (!el || !isScrollableX(el)) return;
+        const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        if (!delta) return;
+        const max = el.scrollWidth - el.clientWidth;
+        const goRight = delta > 0;
+        if ((goRight && el.scrollLeft >= max - 1) || (!goRight && el.scrollLeft <= 1)) return;
+        e.preventDefault();
+        const unit = e.deltaMode === 1 ? 32 : 1;
+        el.scrollLeft = Math.max(0, Math.min(max, el.scrollLeft + delta * unit));
+        mark(el);
+    }, { passive: false });
+
+    const mark = (el) => {
+        if (!el || !el.classList) return;
+        const max = el.scrollWidth - el.clientWidth;
+        el.classList.toggle('is-scrollable', max > 4);
+        el.classList.toggle('is-at-end', max > 4 && el.scrollLeft >= max - 2);
+    };
+    const markAll = () => document.querySelectorAll('.chat-panel__suggest').forEach(mark);
+    window.ObrazMarkScrollX = markAll;
+
+    document.addEventListener('scroll', (e) => {
+        const el = e.target;
+        if (el instanceof Element && el.matches && el.matches(SCROLLER)) mark(el);
+    }, true);
+    window.addEventListener('resize', markAll, { passive: true });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', markAll);
+    else markAll();
+    setTimeout(markAll, 1500);
+})();
+
 /* ===== accordion.js ===== */
 (function () {
     const bind = () => {
@@ -1847,7 +1889,7 @@ window.OBRAZ_DEFAULTS = {
         // В живом превью (iframe) и на ?preview=1 админка не нужна
         { key: 'admin', src: 'js/admin.js?v=22' },
         { key: 'search', src: 'js/search.js?v=7' },
-        { key: 'chat', src: 'js/chatbot.js?v=10' },
+        { key: 'chat', src: 'js/chatbot.js?v=11' },
         { key: 'spotlight', src: 'js/spotlight.js?v=2' }
     ].filter(m => !(m.key === 'admin' && inPreviewFrame));
     const byKey = {};

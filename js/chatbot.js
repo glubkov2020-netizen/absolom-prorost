@@ -157,6 +157,7 @@
         if (!box) return;
         const uniq = [...new Set((list || []).filter(Boolean))];
         box.innerHTML = uniq.map(s => `<button type="button" class="chat-suggest" data-suggest="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join('');
+        if (window.ObrazMarkScrollX) { requestAnimationFrame(window.ObrazMarkScrollX); setTimeout(window.ObrazMarkScrollX, 120); }
     };
 
     const actionsHtml = (actions) => {

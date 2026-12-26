@@ -5644,6 +5644,81 @@ img { background: var(--color-bg-alt); }
     .chat-lead-card__row span { flex: none; }
 }
 
+/* --- Чат: читаемость в тёмной теме и полировка дизайна --- */
+.chat-msg__bubble a:not(.chat-msg__action) { color: var(--color-secondary); text-decoration: underline; text-underline-offset: 2px; }
+.chat-msg__bubble a.chat-msg__action,
+.chat-msg__bubble a.chat-msg__action:hover { text-decoration: none; }
+.chat-msg__action {
+    padding: 8px 14px;
+    min-height: 34px;
+    font-size: 12.5px;
+    font-weight: 700;
+    border-radius: var(--radius-pill);
+    font-family: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+.chat-msg__action:active { transform: scale(.97); }
+.chat-msg__action--primary,
+[data-theme="dark"] .chat-msg__action.chat-msg__action--primary {
+    background: linear-gradient(135deg, #F28C28 0%, #F8A94E 100%);
+    border-color: transparent;
+    color: #1B1F3B !important;
+    box-shadow: 0 10px 20px -12px rgba(242, 140, 40, .95);
+}
+.chat-msg__action--primary:hover,
+[data-theme="dark"] .chat-msg__action.chat-msg__action--primary:hover {
+    background: linear-gradient(135deg, #E57D17 0%, #F09A3B 100%);
+    color: #1B1F3B !important;
+    border-color: transparent;
+    transform: translateY(-1px);
+}
+.chat-msg__action:not(.chat-msg__action--primary):hover,
+[data-theme="dark"] .chat-msg__action:not(.chat-msg__action--primary):hover {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: #1B1F3B;
+}
+.chat-panel__suggest {
+    gap: 8px;
+    padding: 10px 14px 6px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+.chat-panel__suggest::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.chat-panel__suggest.is-scrollable:not(.is-at-end) {
+    -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 34px), transparent 100%);
+    mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 34px), transparent 100%);
+}
+.chat-suggest {
+    scroll-snap-align: start;
+    padding: 8px 14px;
+    font-size: 12.5px;
+    font-weight: 600;
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    color: var(--color-dark);
+    box-shadow: 0 4px 10px -8px rgba(27, 31, 59, .35);
+}
+.chat-suggest:hover,
+[data-theme="dark"] .chat-suggest:hover {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: #1B1F3B;
+}
+.chat-msg__action:focus-visible,
+.chat-suggest:focus-visible,
+.chat-quick-btn:focus-visible,
+.chat-panel__send:focus-visible,
+.chat-panel__input:focus-visible,
+.chat-panel__close:focus-visible,
+.chat-panel__reset:focus-visible,
+.chat-panel__expand:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+[data-theme="dark"] .chat-panel { box-shadow: 0 34px 70px rgba(0, 0, 0, .68); }
+
 /* ===== mobile-wow.css ===== */
 /* =========================================================
    Мобильная версия: плавность, лёгкость и «вау»-детали
