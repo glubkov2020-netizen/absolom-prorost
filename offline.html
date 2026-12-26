@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Нет подключения — Абсолем ПроРост</title>
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#F28C28">
+    <link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="assets/fonts/fonts.css?v=2">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body { height: 100%; margin: 0; }
+        body {
+            display: flex; align-items: center; justify-content: center;
+            padding: 24px;
+            font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            color: #2A2F45;
+            background:
+                radial-gradient(900px 520px at 100% -10%, rgba(242,140,40,.16), transparent 60%),
+                radial-gradient(700px 460px at -10% 110%, rgba(108,87,184,.16), transparent 58%),
+                linear-gradient(180deg, #FFFDFA 0%, #F7F3FC 100%);
+        }
+        @media (prefers-color-scheme: dark) {
+            body { color: #E6E3F2; background: #0F1326; }
+            .card { background: #171C36; border-color: #2A304A; box-shadow: 0 24px 60px rgba(0,0,0,.55); }
+            .logo { background: #fff; }
+            .text { color: #A9A6C0; }
+        }
+        .card {
+            width: min(460px, 100%);
+            text-align: center;
+            background: #fff;
+            border: 1px solid #E3E0EE;
+            border-radius: 24px;
+            padding: 34px 26px 30px;
+            box-shadow: 0 20px 50px rgba(30,42,90,.12);
+        }
+        .logo { display: inline-flex; align-items: center; justify-content: center; padding: 6px 10px; border-radius: 14px; background: #fff; margin-bottom: 16px; }
+        .logo img { height: 46px; width: auto; display: block; }
+        .icon { font-size: 38px; line-height: 1; margin-bottom: 10px; }
+        h1 { font-size: 24px; line-height: 1.25; margin: 0 0 10px; letter-spacing: -0.02em; }
+        .text { margin: 0 0 22px; font-size: 15px; line-height: 1.65; color: #5A6078; }
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            padding: 13px 22px; border: 0; border-radius: 999px;
+            background: linear-gradient(135deg, #F28C28, #D9781A);
+            color: #1E2A5A; font: inherit; font-size: 14.5px; font-weight: 800; cursor: pointer;
+            text-decoration: none;
+        }
+        .btn:hover { filter: brightness(1.05); }
+        .link { display: inline-block; margin-top: 14px; color: #7A5CA8; font-size: 13px; text-decoration: none; }
+        .link:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <main class="card">
+        <div class="logo"><img src="assets/images/logo.webp" alt="Абсолем ПроРост"></div>
+        <div class="icon" aria-hidden="true">📡</div>
+        <h1>Нет подключения к интернету</h1>
+        <p class="text">Страница не загрузилась, потому что сеть сейчас недоступна. Проверьте подключение и попробуйте ещё раз — открытые ранее страницы сайта доступны офлайн.</p>
+        <button type="button" class="btn" onclick="location.reload()">Повторить попытку</button>
+        <br>
+        <a class="link" href="index.html">Перейти на главную</a>
+    </main>
+</body>
+</html>

@@ -5,7 +5,7 @@
     const MODULES = [
         { key: 'toast', src: 'js/toast.js?v=3' },
         // В живом превью (iframe) и на ?preview=1 админка не нужна
-        { key: 'admin', src: 'js/admin.js?v=22' },
+        { key: 'admin', src: 'js/admin.js?v=23' },
         { key: 'search', src: 'js/search.js?v=7' },
         { key: 'chat', src: 'js/chatbot.js?v=13' },
         { key: 'spotlight', src: 'js/spotlight.js?v=2' }

@@ -710,7 +710,7 @@
     const PUBLISH_GROUPS = {
         site: 'Сайт и контакты', hero: 'Главная · Hero', about: 'Главная · О себе', audience: 'Главная · Кому помогаю',
         guarantees: 'Главная · Что вы получите', directions: 'Главная · Направления', services: 'Главная · Услуги',
-        process: 'Главная · Процесс', quiz: 'Главная · Навигатор', result: 'Главная · Результат', faq: 'Главная · FAQ',
+        process: 'Главная · Процесс', quiz: 'Главная · Навигатор', result: 'Главная · Результат', events: 'Главная · События', faq: 'Главная · FAQ',
         marquee: 'Главная · Бегущая строка', contact: 'Главная · Контакты', aboutPage: 'Страница «О себе»',
         parentsPage: 'Страница «Родителям»', teensPage: 'Страница «Подросткам»', journalPage: 'Страница «Журнал»',
         reviewsPage: 'Страница «Отзывы»', documentsPage: 'Страница «Документы»', seo: 'SEO и соцсети'
@@ -732,7 +732,11 @@
         email: 'e-mail', telegram: 'Telegram', whatsapp: 'WhatsApp', value: 'значение', label: 'подпись',
         num: 'число', alt: 'alt-текст', photo: 'фото', photoAlt: 'alt фото', cover: 'обложка', link: 'ссылка',
         items: 'элементы', cards: 'карточки', steps: 'шаги', list: 'список', photos: 'фото', values: 'ценности',
-        docs: 'документы', questions: 'вопросы', ogImage: 'картинка для соцсетей', ogTitle: 'OG-заголовок', ogDescription: 'OG-описание'
+        docs: 'документы', questions: 'вопросы', ogImage: 'картинка для соцсетей', ogTitle: 'OG-заголовок', ogDescription: 'OG-описание',
+        events: 'события', certificates: 'сертификаты', certificate: 'сертификат', issuer: 'кто выдал', year: 'год',
+        image: 'изображение', format: 'формат', duration: 'длительность', price: 'стоимость', ctaLabel: 'текст кнопки',
+        certificatesEyebrow: 'сертификаты — плашка', certificatesTitle: 'сертификаты — заголовок', certificatesText: 'сертификаты — текст',
+        emptyText: 'текст пустого блока'
     };
     const humanPath = (rest) => {
         const parts = String(rest || '').split('.').filter(Boolean);
@@ -817,12 +821,14 @@
         setTimeout(() => { try { if (okBtn) okBtn.focus(); } catch (e) {} }, 60);
     });
 
-    const publishNow = async () => {
+    const publishNow = async (opts) => {
         if (publishing) return false;
+        const auto = !!(opts && opts.auto);
         readSettingsForm();
         const cfg = readPubConfig();
         const token = String(cfg.token || '').trim();
         if (!token) {
+            if (auto) return false;
             window.ObrazToast && window.ObrazToast.show('Сначала укажите GitHub-токен в разделе «Публикация и настройки»');
             pageSelect.value = 'settings';
             currentPage = 'settings';
@@ -832,11 +838,13 @@
         }
         const problems = validateRequired();
         if (problems > 0) return false;
-        if (!dirtyNow()) {
-            if (!confirm('Вы не вносили новых изменений. Всё равно переопубликовать текущую версию data.json?')) return false;
-        } else {
-            const ok = await askPublishConfirm();
-            if (!ok) return false;
+        if (!auto) {
+            if (!dirtyNow()) {
+                if (!confirm('Вы не вносили новых изменений. Всё равно переопубликовать текущую версию data.json?')) return false;
+            } else {
+                const ok = await askPublishConfirm();
+                if (!ok) return false;
+            }
         }
 
         const payload = buildPublishPayload();
@@ -1578,7 +1586,11 @@
                     hasChanges = dirtyNow();
                     scheduleDraftSave();
                     updateUI();
-                    window.ObrazToast && window.ObrazToast.show(val === 'published' ? 'Отзыв опубликован (не забудьте «Опубликовать на сайте»)' : 'Отзыв скрыт с сайта');
+                    if (val === 'published') {
+                        publishReviewNow('Отзыв одобрен — публикую на сайте…');
+                    } else {
+                        window.ObrazToast && window.ObrazToast.show('Отзыв скрыт с сайта');
+                    }
                 }
                 return;
             }
@@ -1785,7 +1797,7 @@
     const PAGE_LABELS = { overview: 'Обзор', stats: 'Статистика', index: 'Главная', about: 'О себе', parents: 'Родителям', teens: 'Подросткам', journal: 'Журнал', reviews: 'Отзывы', documents: 'Документы', requests: 'Заявки с сайта', seo: 'SEO и соцсети', media: 'Медиафайлы', settings: 'Публикация и настройки' };
     const SECTION_LABELS = {
         hero: 'Hero', about: 'О себе', directions: 'Направления', services: 'Услуги', process: 'Процесс',
-        quiz: 'Навигатор', result: 'Результат', reviews: 'Отзывы', faq: 'FAQ', marquee: 'Бегущая строка',
+        quiz: 'Навигатор', result: 'Результат', events: 'События', reviews: 'Отзывы', faq: 'FAQ', marquee: 'Бегущая строка',
         contact: 'Контакты', site: 'Сайт и контакты'
     };
 
@@ -2142,13 +2154,13 @@
 
     const SEARCH_PAGE_GROUPS = {
         hero: 'index', about: 'index', audience: 'index', guarantees: 'index', directions: 'index', services: 'index',
-        process: 'index', result: 'index', quiz: 'index', faq: 'index', marquee: 'index', contact: 'index', site: 'index',
+        process: 'index', result: 'index', events: 'index', quiz: 'index', faq: 'index', marquee: 'index', contact: 'index', site: 'index',
         aboutPage: 'about', parentsPage: 'parents', teensPage: 'teens', journalPage: 'journal', reviewsPage: 'reviews', documentsPage: 'documents', seo: 'seo'
     };
     const SEARCH_PAGE_TITLES = { index: 'Главная', about: 'О себе', parents: 'Родителям', teens: 'Подросткам', journal: 'Журнал', reviews: 'Отзывы', documents: 'Документы', seo: 'SEO и соцсети', settings: 'Настройки', requests: 'Заявки', media: 'Медиа', overview: 'Обзор' };
     const SEARCH_SECTION_TITLES = {
         hero: 'Hero', about: 'О себе', audience: 'Кому помогаю', guarantees: 'Гарантии', directions: 'Направления', services: 'Услуги',
-        process: 'Процесс', quiz: 'Навигатор', result: 'Результат', reviews: 'Отзывы', faq: 'FAQ', marquee: 'Бегущая строка',
+        process: 'Процесс', quiz: 'Навигатор', result: 'Результат', events: 'События', reviews: 'Отзывы', faq: 'FAQ', marquee: 'Бегущая строка',
         contact: 'Контакты', site: 'Сайт', aboutPage: 'О себе', parentsPage: 'Родителям', teensPage: 'Подросткам', journalPage: 'Журнал', reviewsPage: 'Отзывы', documentsPage: 'Документы', seo: 'SEO'
     };
 
@@ -2654,6 +2666,17 @@
         }
     };
 
+    const publishReviewNow = async (pendingMsg) => {
+        const cfg = readPubConfig();
+        if (!String(cfg.token || '').trim()) {
+            window.ObrazToast && window.ObrazToast.show('Отзыв одобрен. Чтобы он сразу появился на сайте, укажите GitHub-токен в «Публикация и настройки» и нажмите «Опубликовать на сайте».');
+            return;
+        }
+        if (pendingMsg) window.ObrazToast && window.ObrazToast.show(pendingMsg);
+        const ok = await publishNow({ auto: true });
+        if (ok) window.ObrazToast && window.ObrazToast.show('Отзыв опубликован на сайте!');
+    };
+
     const moderateInboxReview = (idx, action) => {
         const item = inboxItems[idx];
         if (!item) return;
@@ -2677,7 +2700,7 @@
             hasChanges = dirtyNow();
             scheduleDraftSave();
             updateUI();
-            window.ObrazToast && window.ObrazToast.show('Отзыв добавлен в опубликованные — нажмите «Опубликовать на сайте»');
+            publishReviewNow('Отзыв добавлен — публикую на сайте…');
         }
     };
 
@@ -2825,6 +2848,8 @@
             await statsPause(300);
             const hits = await statsApi(code, token, 'stats/hits', Object.assign({}, base, { limit: 60, group: 'day' }));
             const extra = {};
+            await statsPause(300);
+            try { extra.paths = await statsApi(code, token, 'stats/paths', Object.assign({}, base, { limit: 500 })); } catch (e) { extra.paths = { stats: [] }; }
             for (const pg of ['toprefs', 'browsers', 'systems', 'sizes', 'locations', 'languages']) {
                 await statsPause(300);
                 try { extra[pg] = await statsApi(code, token, 'stats/' + pg, Object.assign({}, base, { limit: 15 })); }
@@ -2898,6 +2923,41 @@
         const ex = (k) => (statsData.extra && statsData.extra[k] && statsData.extra[k].stats) || [];
         const when = new Date(statsData.fetchedAt).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
         const periodLabels = { today: 'сегодня', '7d': '7 дней', '30d': '30 дней', all: 'всё время' };
+        // Цели: считаем события GoatCounter (path = event/<имя>)
+        const evMap = {};
+        const addEventRow = (h) => {
+            if (!h) return;
+            const raw = String(h.path || h.name || '');
+            if (raw.indexOf('event/') !== 0) return;
+            const key = raw.slice(6).split('/')[0];
+            evMap[key] = (evMap[key] || 0) + (Number(h.count) || 0);
+        };
+        hits.forEach(addEventRow);
+        const pathStats = (statsData.extra && statsData.extra.paths && statsData.extra.paths.stats) || [];
+        pathStats.forEach(addEventRow);
+        const GOALS = [
+            { key: 'form-request', label: 'Заявка с формы на сайте', hint: 'отправка контактной формы' },
+            { key: 'chat-lead-sent', label: 'Заявка из чата', hint: 'карточка заявки в помощнике' },
+            { key: 'form-review', label: 'Отзыв с формы', hint: 'отправка формы отзыва' },
+            { key: 'event-signup', label: 'Запись на событие', hint: 'кнопка «Записаться» в календаре' },
+            { key: 'cta-signup', label: 'Клики по кнопкам записи', hint: '«Записаться», «Обсудить» и др.' },
+            { key: 'cta-review', label: 'Клики «Оставить отзыв»', hint: 'переход к форме отзыва' },
+            { key: 'contact-telegram', label: 'Клик по Telegram', hint: 'переход в мессенджер' },
+            { key: 'contact-whatsapp', label: 'Клик по WhatsApp', hint: 'переход в мессенджер' },
+            { key: 'contact-email', label: 'Клик по e-mail', hint: 'mailto-ссылка' },
+            { key: 'doc-open', label: 'Открытие документов', hint: 'просмотр правовых документов' },
+            { key: 'chat-open', label: 'Открытие чата', hint: 'пузырь или кнопка в нижней панели' },
+            { key: 'search-open', label: 'Открытие поиска', hint: 'шапка, панель или Ctrl+K' }
+        ];
+        const goalsTotal = GOALS.reduce((s, g) => s + (evMap[g.key] || 0), 0);
+        const goalsHtml = `<div class="admin-panel"><h3 class="admin-panel__title">Цели: заявки, обращения и записи</h3>
+            <p class="admin-hint" style="margin-top:0;">События GoatCounter за период «${esc(periodLabels[statsData.range] || statsData.range)}». Всего целевых действий: <strong>${goalsTotal}</strong>.</p>
+            <div class="admin-goals">${GOALS.map(g => {
+                const c = evMap[g.key] || 0;
+                return `<div class="admin-goal"><span class="admin-goal__label"><strong>${esc(g.label)}</strong><small>${esc(g.hint)}</small></span><span class="admin-goal__val">${c}</span></div>`;
+            }).join('')}</div>
+            <p class="admin-hint">События отправляются в GoatCounter как <code>event/…</code>. Чтобы цифры появились, должен быть указан код счётчика и посетители должны пользоваться сайтом.</p>
+        </div>`;
         return `
             <p class="admin-hint" style="margin-top:0;">Данные GoatCounter на ${esc(when)} · период: ${esc(periodLabels[statsData.range] || statsData.range)}.</p>
             <div class="admin-stats admin-stats--4">
@@ -2907,6 +2967,7 @@
                 <div class="admin-stat"><span class="admin-stat__num">${events.length}</span><span class="admin-stat__label">Видов событий</span><span class="admin-stat__hint">в топе за период</span></div>
             </div>
             ${statsDaysChart(t.stats) ? `<div class="admin-panel"><h3 class="admin-panel__title">Посещения по дням</h3>${statsDaysChart(t.stats)}</div>` : ''}
+            ${goalsHtml}
             <div class="admin-two-col">
                 <div class="admin-panel"><h3 class="admin-panel__title">Страницы</h3>${statsBars(pages.map(h => ({ name: (h.title ? h.title + ' — ' : '') + h.path, count: h.count })), { limit: 15 })}</div>
                 <div class="admin-panel"><h3 class="admin-panel__title">События</h3>${statsBars(events.map(h => ({ name: String(h.path || '').replace(/^event\//, ''), count: h.count })), { limit: 15 })}</div>
@@ -3128,6 +3189,14 @@
             </div>`;
     };
 
+    const toLocalInput = (iso) => {
+        if (!iso) return '';
+        const dt = new Date(iso);
+        if (isNaN(dt.getTime())) return '';
+        const pad = (n) => String(n).padStart(2, '0');
+        return dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate()) + 'T' + pad(dt.getHours()) + ':' + pad(dt.getMinutes());
+    };
+
     const renderEditor = () => {
         let html = '';
 
@@ -3140,6 +3209,7 @@
                 { id: 'process', label: 'Процесс' },
                 { id: 'quiz', label: 'Навигатор' },
                 { id: 'result', label: 'Результат' },
+                { id: 'events', label: 'События' },
                 { id: 'reviews', label: 'Отзывы' },
                 { id: 'faq', label: 'FAQ' },
                 { id: 'marquee', label: 'Бегущая строка' },
@@ -3289,6 +3359,40 @@
                     <label class="form__label">Текст<textarea class="form__input" rows="3" data-bind="result.text">${esc(adminData.result.text)}</textarea></label>
                     <label class="form__label">Кнопка<input type="text" class="form__input" data-bind="result.btn" value="${esc(adminData.result.btn)}"></label>
                 `;
+            } else if (currentSection === 'events') {
+                if (!adminData.events) adminData.events = { eyebrow: 'События', title: 'Ближайшие вебинары и профпробы', text: '', emptyText: '', items: [] };
+                const ev = adminData.events;
+                if (!Array.isArray(ev.items)) ev.items = [];
+                html += `
+                    <label class="form__label">Плашка<input type="text" class="form__input" data-bind="events.eyebrow" value="${esc(ev.eyebrow || '')}"></label>
+                    <label class="form__label">Заголовок<input type="text" class="form__input" data-bind="events.title" value="${esc(ev.title || '')}"></label>
+                    <label class="form__label">Описание<textarea class="form__input" rows="2" data-bind="events.text">${esc(ev.text || '')}</textarea></label>
+                    <label class="form__label">Текст, когда событий нет<textarea class="form__input" rows="2" data-bind="events.emptyText">${esc(ev.emptyText || '')}</textarea></label>
+                    <p class="admin-hint">Прошедшие события скрываются с сайта автоматически. Кнопка «Записаться» подставляет название события в форму заявки.</p>
+                `;
+                ev.items.forEach((item, i) => {
+                    html += `
+                        <div class="admin-card-item" draggable="true" data-arr="events.items" data-idx="${i}">
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                                <span class="admin-card-item__handle">☰</span>
+                                <strong style="flex:1;">Событие ${i+1}</strong>
+                                <div class="admin-card-item__actions">
+                                    <button data-move="up" data-arr="events.items" data-idx="${i}">↑</button>
+                                    <button data-move="down" data-arr="events.items" data-idx="${i}">↓</button>
+                                    <button class="admin-btn-del" data-del="events.items.${i}">✕</button>
+                                </div>
+                            </div>
+                            <label class="form__label">Дата и время<input type="datetime-local" class="form__input" data-bind-iso="events.items.${i}.date" value="${esc(toLocalInput(item.date))}"></label>
+                            <label class="form__label">Название<input type="text" class="form__input" data-bind="events.items.${i}.title" value="${esc(item.title || '')}"></label>
+                            <label class="form__label">Описание<textarea class="form__input" rows="3" data-bind="events.items.${i}.text">${esc(item.text || '')}</textarea></label>
+                            <label class="form__label">Формат (например, «Онлайн · Zoom»)<input type="text" class="form__input" data-bind="events.items.${i}.format" value="${esc(item.format || '')}"></label>
+                            <label class="form__label">Длительность<input type="text" class="form__input" data-bind="events.items.${i}.duration" value="${esc(item.duration || '')}" placeholder="60 мин"></label>
+                            <label class="form__label">Стоимость<input type="text" class="form__input" data-bind="events.items.${i}.price" value="${esc(item.price || '')}" placeholder="Бесплатно"></label>
+                            <label class="form__label">Текст кнопки<input type="text" class="form__input" data-bind="events.items.${i}.ctaLabel" value="${esc(item.ctaLabel || '')}" placeholder="Записаться"></label>
+                        </div>
+                    `;
+                });
+                html += `<button class="btn btn--ghost" data-add="events.items" data-add-template='{"date":"","title":"Новое событие","text":"","format":"Онлайн","duration":"60 мин","price":"Бесплатно","ctaLabel":"Записаться","status":"published"}' style="width:100%;">+ Добавить событие</button>`;
             } else if (currentSection === 'reviews') {
                 adminData.reviewsPage.items.forEach((item, i) => {
                     html += `
@@ -3380,6 +3484,38 @@
                 `).join('')}
                 <button class="btn btn--ghost" data-add="aboutPage.values" data-add-template='{"title":"Ценность","text":"Описание"}' style="width:100%;">+ Добавить ценность</button>
             `;
+            if (!Array.isArray(adminData.aboutPage.certificates)) adminData.aboutPage.certificates = [];
+            html += `
+                <div class="admin-panel" style="margin-top:8px;">
+                    <h3 class="admin-panel__title">Сертификаты и дипломы</h3>
+                    <p class="admin-hint" style="margin-top:0;">Блок на странице «О себе». Файлы загружаются в репозиторий (assets/images/) и автоматически сжимаются до 1600px. Можно добавить сколько угодно сертификатов.</p>
+                    <label class="form__label">Плашка<input type="text" class="form__input" data-bind="aboutPage.certificatesEyebrow" value="${esc(adminData.aboutPage.certificatesEyebrow || '')}"></label>
+                    <label class="form__label">Заголовок<input type="text" class="form__input" data-bind="aboutPage.certificatesTitle" value="${esc(adminData.aboutPage.certificatesTitle || '')}"></label>
+                    <label class="form__label">Описание<textarea class="form__input" rows="2" data-bind="aboutPage.certificatesText">${esc(adminData.aboutPage.certificatesText || '')}</textarea></label>
+                </div>
+            `;
+            adminData.aboutPage.certificates.forEach((c, i) => {
+                html += `
+                    <div class="admin-card-item" draggable="true" data-arr="aboutPage.certificates" data-idx="${i}">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                            <span class="admin-card-item__handle">☰</span>
+                            <strong style="flex:1;">Сертификат ${i+1}</strong>
+                            <div class="admin-card-item__actions">
+                                <button data-move="up" data-arr="aboutPage.certificates" data-idx="${i}">↑</button>
+                                <button data-move="down" data-arr="aboutPage.certificates" data-idx="${i}">↓</button>
+                                <button class="admin-btn-del" data-del="aboutPage.certificates.${i}">✕</button>
+                            </div>
+                        </div>
+                        <label class="form__label">Название<input type="text" class="form__input" data-bind="aboutPage.certificates.${i}.title" value="${esc(c.title || '')}"></label>
+                        <label class="form__label">Кто выдал<input type="text" class="form__input" data-bind="aboutPage.certificates.${i}.issuer" value="${esc(c.issuer || '')}"></label>
+                        <label class="form__label">Год<input type="text" class="form__input" data-bind="aboutPage.certificates.${i}.year" value="${esc(c.year || '')}"></label>
+                        <label class="form__label">Изображение (URL)<input type="text" class="form__input" data-bind="aboutPage.certificates.${i}.image" value="${esc(c.image || '')}" placeholder="assets/images/…">
+                            <button type="button" class="admin-link-btn" data-open-media="aboutPage.certificates.${i}.image">Загрузить или выбрать изображение</button>
+                        </label>
+                    </div>
+                `;
+            });
+            html += `<button class="btn btn--ghost" data-add="aboutPage.certificates" data-add-template='{"title":"Сертификат","issuer":"","year":"","image":""}' style="width:100%;">+ Добавить сертификат</button>`;
         } else if (currentPage === 'journal') {
             html += `<label class="form__label">Заголовок страницы<input type="text" class="form__input" data-bind="journalPage.title" value="${esc(adminData.journalPage.title)}"></label>`;
             html += `<label class="form__label">Описание<textarea class="form__input" rows="2" data-bind="journalPage.text">${esc(adminData.journalPage.text)}</textarea></label>`;
@@ -3700,6 +3836,15 @@
             }
         });
 
+        formContainer.querySelectorAll('[data-bind-iso]').forEach(input => {
+            input.addEventListener('change', (e) => {
+                const raw = e.target.value;
+                if (!raw) { updateData(e.target.dataset.bindIso, ''); return; }
+                const dt = new Date(raw);
+                updateData(e.target.dataset.bindIso, isNaN(dt.getTime()) ? raw : dt.toISOString());
+            });
+        });
+
         formContainer.querySelectorAll('.admin-btn-del').forEach(btn => {
             btn.addEventListener('click', () => removeItem(btn.dataset.del));
         });
@@ -3908,6 +4053,21 @@
                         <span class="pv-chip">${esc(d.result.btn)} →</span>
                     </div>
                 `);
+            } else if (currentSection === 'events') {
+                const ev = d.events || {};
+                const items = (ev.items || []).filter(it => it && it.title);
+                html = block('События', `
+                    <p class="pv-eyebrow">${esc(ev.eyebrow || '')}</p>
+                    <h2 class="pv-title">${esc(ev.title || '')}</h2>
+                    <p class="pv-text">${esc(ev.text || '')}</p>
+                    ${items.length
+                        ? items.map(it => {
+                            let when = it.date || '—';
+                            try { if (it.date) when = new Date(it.date).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); } catch (e) {}
+                            return `<div class="pv-review"><span class="pv-tag">${esc(when)}</span><h4 class="pv-card__title">${esc(it.title || '')}</h4><p class="pv-card__text">${esc(it.text || '')}</p><div class="pv-muted">${esc([it.format, it.duration, it.price].filter(Boolean).join(' · '))}</div><span class="pv-chip">${esc(it.ctaLabel || 'Записаться')} →</span></div>`;
+                        }).join('')
+                        : `<p class="pv-muted">${esc(ev.emptyText || 'Ближайших событий пока нет.')}</p>`}
+                `);
             } else if (currentSection === 'reviews') {
                 const published = (d.reviewsPage.items || []).filter(it => !it.status || it.status === 'published');
                 html = block('Отзывы', `
@@ -3952,6 +4112,11 @@
                 <ul class="pv-list">${(d.aboutPage.list || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
                 <h3 class="pv-h3">${esc(d.aboutPage.valuesTitle || '')}</h3>
                 <div class="pv-grid">${(d.aboutPage.values || []).map(v => `<div class="pv-card"><h4 class="pv-card__title">${esc(v.title)}</h4><p class="pv-card__text">${esc(v.text)}</p></div>`).join('')}</div>
+                ${(d.aboutPage.certificates || []).filter(c => c && (c.title || c.image)).length ? `
+                    <h3 class="pv-h3">${esc(d.aboutPage.certificatesTitle || 'Сертификаты и дипломы')}</h3>
+                    <p class="pv-text">${esc(d.aboutPage.certificatesText || '')}</p>
+                    <div class="pv-grid">${(d.aboutPage.certificates || []).filter(c => c && (c.title || c.image)).map(c => `<div class="pv-card"><h4 class="pv-card__title">${esc(c.title || 'Сертификат')}</h4><p class="pv-card__text">${esc([c.issuer, c.year].filter(Boolean).join(' · '))}</p></div>`).join('')}</div>
+                ` : ''}
             `);
         } else if (currentPage === 'journal') {
             html = block('Журнал', `

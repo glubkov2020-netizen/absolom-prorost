@@ -63,6 +63,7 @@
             <h3>${esc(opts.title)}</h3>
             <p>${esc(opts.text)}</p>
             ${links.length ? `<div class="form__success-actions">${links.join('')}</div>` : ''}
+            ${opts.copyText ? '<button type="button" class="btn btn--ghost form__copy">Скопировать текст отзыва</button>' : ''}
             <button type="button" class="form__again">${esc(opts.againLabel || 'Отправить ещё одну заявку')}</button>
         `;
         form.appendChild(box);
@@ -71,6 +72,13 @@
         if (again) again.addEventListener('click', () => {
             form.classList.remove('is-sent');
             box.remove();
+        });
+        const copyBtn = box.querySelector('.form__copy');
+        if (copyBtn) copyBtn.addEventListener('click', () => {
+            const text = opts.copyText || '';
+            const done = () => { toast('Текст отзыва скопирован — отправьте его в удобном мессенджере'); copyBtn.textContent = 'Скопировано ✓'; };
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => { try { window.prompt('Скопируйте текст отзыва:', text); } catch (e) {} });
+            else { try { window.prompt('Скопируйте текст отзыва:', text); } catch (e) {} }
         });
     };
 
@@ -331,9 +339,10 @@
                 } else {
                     showSuccess(reviewForm, {
                         title: 'Спасибо, ' + name + '!',
-                        text: 'Автоматическая отправка сейчас недоступна. Пришлите, пожалуйста, отзыв в Telegram или на почту — я опубликую его после согласования.',
+                        text: 'Автоматическая отправка сейчас недоступна. Скопируйте текст отзыва и пришлите его в Telegram или на почту — я опубликую его после согласования.',
                         againLabel: 'Написать ещё один отзыв',
-                        withContacts: true
+                        withContacts: true,
+                        copyText: 'Отзыв о «Абсолем ПроРост»\nИмя: ' + name + (role ? '\nКто: ' + role : '') + '\nОценка: ' + rating + '/5\n' + text
                     });
                     toast('Не удалось отправить автоматически — напишите в Telegram или на почту.');
                 }

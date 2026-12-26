@@ -126,3 +126,58 @@
     else markAll();
     setTimeout(markAll, 1500);
 })();
+
+// ===== PWA: сервис-воркер (офлайн-режим) и кнопка «Установить приложение» =====
+(function () {
+    const inPreview = window.self !== window.top || new URLSearchParams(location.search).has('preview');
+    const isSecure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+
+    if (!inPreview && isSecure && 'serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('sw.js').catch(() => {});
+        });
+    }
+
+    let deferredPrompt = null;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pwa-install';
+    btn.setAttribute('aria-label', 'Установить приложение на устройство');
+    btn.title = 'Установить приложение';
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></svg><span>Установить</span>';
+    btn.hidden = true;
+
+    const showInstall = (show) => {
+        if (inPreview) return;
+        btn.hidden = !show;
+    };
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        try { if (localStorage.getItem('obraz_pwa_installed') === '1') return; } catch (err) {}
+        showInstall(true);
+    });
+
+    btn.addEventListener('click', async () => {
+        if (!deferredPrompt) return;
+        try {
+            deferredPrompt.prompt();
+            const res = await deferredPrompt.userChoice;
+            if (res && res.outcome === 'accepted') {
+                try { localStorage.setItem('obraz_pwa_installed', '1'); } catch (err) {}
+                showInstall(false);
+            }
+        } catch (err) {}
+        deferredPrompt = null;
+    });
+
+    window.addEventListener('appinstalled', () => {
+        try { localStorage.setItem('obraz_pwa_installed', '1'); } catch (err) {}
+        showInstall(false);
+    });
+
+    const appendBtn = () => { if (!document.querySelector('.pwa-install')) document.body.appendChild(btn); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', appendBtn);
+    else appendBtn();
+})();

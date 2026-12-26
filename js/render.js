@@ -31,7 +31,7 @@
                 d.hero, d.about, d.audience?.items, d.guarantees?.items,
                 d.directions, d.services, d.process, d.result, d.faq,
                 d.quiz, d.reviewsPage, d.journalPage, d.documentsPage,
-                d.aboutPage, d.parentsPage, d.teensPage, d.contact, d.site, d.marquee, d.seo
+                d.aboutPage, d.events, d.parentsPage, d.teensPage, d.contact, d.site, d.marquee, d.seo
             ]);
         } catch (e) { return String(Math.random()); }
     };
@@ -222,6 +222,90 @@
         if (btn) btn.innerHTML = `${esc(d.result?.btn || '')} <span class="btn__arrow">→</span>`;
     };
 
+    // ========== СОБЫТИЯ И ВЕБИНАРЫ ==========
+    const MONTHS_SHORT = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+    const eventDateParts = (iso) => {
+        const dt = new Date(iso);
+        if (isNaN(dt.getTime())) return { day: '—', mon: '', time: '', isPast: true };
+        return {
+            day: String(dt.getDate()).padStart(2, '0'),
+            mon: MONTHS_SHORT[dt.getMonth()],
+            time: String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0'),
+            isPast: false
+        };
+    };
+    let eventsTimerId = null;
+    const formatCountdown = (ms) => {
+        if (ms <= 0) return 'уже идёт';
+        const d = Math.floor(ms / 86400000);
+        const h = Math.floor((ms % 86400000) / 3600000);
+        const m = Math.floor((ms % 3600000) / 60000);
+        const s = Math.floor((ms % 60000) / 1000);
+        if (d > 0) return d + ' дн ' + h + ' ч ' + m + ' мин';
+        if (h > 0) return h + ' ч ' + m + ' мин ' + String(s).padStart(2, '0') + ' с';
+        return m + ' мин ' + String(s).padStart(2, '0') + ' с';
+    };
+    const tickCountdowns = () => {
+        const list = document.querySelectorAll('[data-countdown]');
+        if (!list.length) {
+            if (eventsTimerId) { clearInterval(eventsTimerId); eventsTimerId = null; }
+            return;
+        }
+        const now = Date.now();
+        list.forEach(el => {
+            const t = new Date(el.getAttribute('data-countdown')).getTime();
+            if (!isNaN(t)) el.textContent = formatCountdown(t - now);
+        });
+    };
+    const startCountdowns = () => {
+        tickCountdowns();
+        if (!eventsTimerId && document.querySelector('[data-countdown]')) {
+            eventsTimerId = setInterval(tickCountdowns, 1000);
+        }
+    };
+
+    const renderEvents = (d) => {
+        const root = document.querySelector('[data-events]');
+        if (!root) return;
+        const ev = d.events || {};
+        set('[data-events] .section__eyebrow', ev.eyebrow || '');
+        set('[data-events] .section__title', ev.title || '');
+        set('[data-events] .section__sub', ev.text || '');
+        const list = root.querySelector('.events__list');
+        if (!list) return;
+        const now = Date.now();
+        const items = (ev.items || [])
+            .filter(it => it && it.title && (!it.status || it.status === 'published') && it.date && new Date(it.date).getTime() > now - 1800000)
+            .sort((a, b) => new Date(a.date) - new Date(b.date));
+        if (!items.length) {
+            list.innerHTML = `<p class="events__empty reveal is-visible">${esc(ev.emptyText || 'Ближайших событий пока нет.')}</p>`;
+            tickCountdowns();
+            return;
+        }
+        list.innerHTML = items.map((it) => {
+            const dt = eventDateParts(it.date);
+            const meta = [it.format, it.duration, it.price].filter(Boolean);
+            return `
+                <article class="event-card reveal is-visible">
+                    <div class="event-card__date" aria-hidden="true">
+                        <span class="event-card__day">${esc(dt.day)}</span>
+                        <span class="event-card__mon">${esc(dt.mon)}</span>
+                        <span class="event-card__time">${esc(dt.time)}</span>
+                    </div>
+                    <div class="event-card__body">
+                        <h3 class="event-card__title">${esc(it.title)}</h3>
+                        ${it.text ? `<p class="event-card__text">${esc(it.text)}</p>` : ''}
+                        ${meta.length ? `<div class="event-card__meta">${meta.map(m => `<span>${esc(m)}</span>`).join('')}</div>` : ''}
+                        <div class="event-card__foot">
+                            <span class="event-card__timer">До начала: <strong data-countdown="${esc(it.date)}">…</strong></span>
+                            <button type="button" class="btn btn--primary btn--sm" data-event-signup data-event-title="${esc(it.title)}">${esc(it.ctaLabel || 'Записаться')} <span class="btn__arrow">→</span></button>
+                        </div>
+                    </div>
+                </article>`;
+        }).join('');
+        startCountdowns();
+    };
+
     const renderReviewsPreview = (d) => {
         const grid = $('.reviews__grid--preview');
         if (!grid) return;
@@ -313,6 +397,29 @@
                     <img src="${esc(ph.src)}" alt="${esc(ph.alt || '')}" loading="lazy" decoding="async"${(() => { const c = RESPONSIVE_IMAGES[ph.src]; return c ? ` srcset="${c.widths.map(w => c.prefix + '-' + w + '.webp ' + w + 'w').join(', ')}" sizes="${c.sizes}" width="${c.w}" height="${c.h}"` : ''; })()} onerror="this.onerror=null;this.src='assets/images/aaa.jpg'">
                 </div>
             `).join('');
+        }
+        // Сертификаты и дипломы
+        const certSection = document.querySelector('[data-certificates]');
+        if (certSection) {
+            const certs = (p.certificates || []).filter(c => c && (c.image || c.title));
+            certSection.hidden = certs.length === 0;
+            if (certs.length) {
+                set('[data-certificates] .section__eyebrow', p.certificatesEyebrow || '');
+                set('[data-certificates] .section__title', p.certificatesTitle || '');
+                set('[data-certificates] .section__sub', p.certificatesText || '');
+                const grid = certSection.querySelector('.certificates__grid');
+                if (grid) grid.innerHTML = certs.map((c) => `
+                    <figure class="certificate reveal is-visible">
+                        <button type="button" class="certificate__open" data-cert-open="${esc(c.image || '')}" data-cert-title="${esc(c.title || '')}" aria-label="Открыть: ${esc(c.title || 'сертификат')}">
+                            ${c.image ? `<img src="${esc(c.image)}" alt="${esc(c.alt || c.title || 'Сертификат')}" loading="lazy" decoding="async">` : `<span class="certificate__placeholder" aria-hidden="true">${esc((c.title || '?').charAt(0))}</span>`}
+                        </button>
+                        <figcaption class="certificate__cap">
+                            <strong>${esc(c.title || '')}</strong>
+                            ${(c.issuer || c.year) ? `<span>${esc([c.issuer, c.year].filter(Boolean).join(' · '))}</span>` : ''}
+                        </figcaption>
+                    </figure>
+                `).join('');
+            }
         }
     };
 
@@ -456,6 +563,16 @@
         if (!m) return '2026-01-01';
         return m[3] + '-' + (MONTHS_RU[m[2].toLowerCase()] || '01') + '-' + m[1].padStart(2, '0');
     };
+    const getLdEl = (id) => {
+        let el = document.getElementById(id);
+        if (!el) {
+            el = document.createElement('script');
+            el.type = 'application/ld+json';
+            el.id = id;
+            document.head.appendChild(el);
+        }
+        return el;
+    };
     const renderJsonLd = (d) => {
         const faqEl = document.getElementById('ld-faq');
         if (faqEl && d.faq && Array.isArray(d.faq.items) && d.faq.items.length) {
@@ -480,6 +597,77 @@
                         mainEntityOfPage: base
                     }
                 }))
+            });
+        }
+
+        const pageFile = location.pathname.split('/').pop() || 'index.html';
+        const base = location.origin + location.pathname;
+        const logo = new URL('assets/images/logo.png', location.href).href;
+
+        // Услуги на главной (Service/OfferCatalog)
+        if (pageFile === 'index.html' || pageFile === '') {
+            const svc = (d.services && d.services.items) || [];
+            const svcEl = getLdEl('ld-service');
+            if (svc.length) {
+                svcEl.textContent = JSON.stringify({
+                    '@context': 'https://schema.org', '@type': 'OfferCatalog',
+                    name: (d.services && d.services.title) || 'Услуги',
+                    url: base,
+                    itemListElement: svc.map((s, i) => ({
+                        '@type': 'Offer', position: i + 1,
+                        itemOffered: {
+                            '@type': 'Service',
+                            name: s.title || '',
+                            description: s.text || '',
+                            areaServed: { '@type': 'Country', name: 'Россия' },
+                            provider: { '@type': 'Organization', name: 'Абсолем ПроРост', url: base, logo }
+                        }
+                    }))
+                });
+            } else {
+                svcEl.textContent = '';
+            }
+        }
+
+        // Отзывы на странице «Отзывы» (Review/ItemList)
+        if (pageFile === 'reviews.html') {
+            const items = ((d.reviewsPage && d.reviewsPage.items) || []).filter(r => !r.status || r.status === 'published');
+            const revEl = getLdEl('ld-reviews');
+            if (items.length) {
+                revEl.textContent = JSON.stringify({
+                    '@context': 'https://schema.org', '@type': 'ItemList',
+                    itemListElement: items.map((r, i) => ({
+                        '@type': 'ListItem', position: i + 1,
+                        item: {
+                            '@type': 'Review',
+                            author: { '@type': 'Person', name: r.name || 'Клиент' },
+                            reviewRating: { '@type': 'Rating', ratingValue: Number(r.rating) || 5, bestRating: 5, worstRating: 1 },
+                            reviewBody: r.text || '',
+                            itemReviewed: { '@type': 'Service', name: 'Профориентация и карьерное консультирование', provider: { '@type': 'Organization', name: 'Абсолем ПроРост', url: base, logo } }
+                        }
+                    }))
+                });
+            } else {
+                revEl.textContent = '';
+            }
+        }
+
+        // Профиль специалиста на странице «О себе»
+        if (pageFile === 'about.html') {
+            const personEl = getLdEl('ld-person');
+            personEl.textContent = JSON.stringify({
+                '@context': 'https://schema.org', '@type': 'ProfilePage',
+                url: base,
+                inLanguage: 'ru',
+                mainEntity: {
+                    '@type': 'Person',
+                    name: 'Образовательный консультант «Абсолем ПроРост»',
+                    jobTitle: 'Образовательный консультант, профориентолог',
+                    description: (d.aboutPage && (d.aboutPage.bioText || d.aboutPage.text)) || '',
+                    image: new URL(((d.aboutPage && d.aboutPage.photos && d.aboutPage.photos[0] && d.aboutPage.photos[0].src) || 'assets/images/about-workspace.jpg'), location.href).href,
+                    worksFor: { '@type': 'Organization', name: 'Абсолем ПроРост', url: new URL('index.html', location.href).href, logo },
+                    knowsAbout: ['Профориентация', 'Карьерное консультирование', 'Выбор вуза и СПО', 'Стратегическое тьюторство']
+                }
             });
         }
     };
@@ -536,6 +724,7 @@
         renderServices(d);
         renderProcess(d);
         renderResult(d);
+        renderEvents(d);
         renderReviewsPreview(d);
         renderFaq(d);
         renderContact(d);
@@ -547,6 +736,76 @@
         renderSubPage(d);
         if (window.ObrazQuiz && window.ObrazQuiz.render) window.ObrazQuiz.render(d);
     };
+
+    // ===== События: запись и лайтбокс сертификатов =====
+    let certLightbox = null;
+    const closeCertLightbox = () => {
+        if (!certLightbox) return;
+        certLightbox.classList.remove('is-open');
+        certLightbox.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+    };
+    const openCertLightbox = (src, title) => {
+        if (!src) return;
+        if (!certLightbox) {
+            certLightbox = document.createElement('div');
+            certLightbox.className = 'cert-lightbox';
+            certLightbox.setAttribute('role', 'dialog');
+            certLightbox.setAttribute('aria-modal', 'true');
+            certLightbox.setAttribute('aria-label', 'Просмотр сертификата');
+            certLightbox.setAttribute('aria-hidden', 'true');
+            certLightbox.innerHTML = '<button type="button" class="cert-lightbox__close" aria-label="Закрыть">×</button><figure class="cert-lightbox__figure"><img class="cert-lightbox__img" src="" alt=""><figcaption class="cert-lightbox__cap"></figcaption></figure>';
+            document.body.appendChild(certLightbox);
+            certLightbox.addEventListener('click', (e) => {
+                if (e.target === certLightbox || (e.target instanceof Element && e.target.closest('.cert-lightbox__close'))) closeCertLightbox();
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && certLightbox && certLightbox.classList.contains('is-open')) closeCertLightbox();
+            });
+        }
+        const img = certLightbox.querySelector('.cert-lightbox__img');
+        img.src = src;
+        img.alt = title || 'Сертификат';
+        certLightbox.querySelector('.cert-lightbox__cap').textContent = title || '';
+        certLightbox.classList.add('is-open');
+        certLightbox.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+        setTimeout(() => { try { certLightbox.querySelector('.cert-lightbox__close').focus(); } catch (e) {} }, 60);
+    };
+
+    document.addEventListener('click', (e) => {
+        const t = e.target instanceof Element ? e.target : null;
+        if (!t) return;
+        const certBtn = t.closest('[data-cert-open]');
+        if (certBtn) {
+            e.preventDefault();
+            const title = certBtn.getAttribute('data-cert-title') || '';
+            if (window.ObrazAnalytics && window.ObrazAnalytics.event) window.ObrazAnalytics.event('cert-open', title || 'certificate');
+            openCertLightbox(certBtn.getAttribute('data-cert-open'), title);
+            return;
+        }
+        const signupBtn = t.closest('[data-event-signup]');
+        if (signupBtn) {
+            e.preventDefault();
+            const title = signupBtn.getAttribute('data-event-title') || '';
+            if (window.ObrazAnalytics && window.ObrazAnalytics.event) window.ObrazAnalytics.event('event-signup', title || 'event');
+            const form = document.getElementById('contactForm');
+            const msg = form && form.querySelector('[name="message"]');
+            if (msg) {
+                const filled = 'Хочу записаться на событие «' + title + '».';
+                if (!msg.value.trim() || /^Хочу записаться на событие/.test(msg.value.trim())) msg.value = filled;
+                try { msg.dispatchEvent(new Event('input', { bubbles: true })); } catch (err) {}
+                form.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+                setTimeout(() => {
+                    const nameEl = form.querySelector('[name="name"]');
+                    if (nameEl) { try { nameEl.focus({ preventScroll: true }); } catch (err) {} }
+                }, 500);
+                if (window.ObrazToast) window.ObrazToast.show('Добавили событие в форму — заполните имя и контакт');
+            } else if (window.ObrazChat) {
+                window.ObrazChat.open();
+            }
+        }
+    });
 
     const boot = () => {
         if (!window.ObrazStore || !window.OBRAZ_DEFAULTS) { setTimeout(boot, 50); return; }
